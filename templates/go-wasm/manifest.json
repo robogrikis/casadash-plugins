@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "http-check",
+  "name": "HTTP check",
+  "version": "1.0.0",
+  "description": "Template: shows the HTTP status and response time of a URL.",
+  "author": "CasaDash",
+  "license": "AGPL-3.0-or-later",
+  "icon": "mdi-web-check",
+  "settings": [
+    { "key": "url", "label": "URL", "type": "url", "required": true, "placeholder": "http://192.168.1.x:8080" }
+  ],
+  "code": { "wasm": "http-check.wasm", "sha256": "", "every": "1m" }
+}

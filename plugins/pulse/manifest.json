@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "id": "pulse",
+  "name": "Pulse",
+  "version": "1.0.0",
+  "description": "Everything Pulse monitors at a glance: what is up, how busy your hosts are, and active alerts.",
+  "author": "CasaDash",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/pulse",
+  "icon": "mdi-pulse",
+  "settings": [
+    { "key": "url", "label": "Pulse address", "type": "url", "required": true, "placeholder": "http://192.168.1.x:7655", "help": "The address you open Pulse at, as the CasaDash server can reach it." },
+    { "key": "token", "label": "API token", "type": "secret", "help": "Pulse → Settings → Security → API tokens. The monitoring:read scope is enough. Leave empty if Pulse has no login." },
+    { "key": "count", "label": "List length", "type": "number", "default": 8, "min": 1, "max": 30 },
+    { "key": "showDown", "label": "List VMs and containers that are down", "type": "bool", "default": true },
+    { "key": "insecure", "label": "Accept a self-signed certificate", "type": "bool", "default": false, "help": "Only for https addresses with a certificate your browser also warns about." }
+  ],
+  "code": { "wasm": "pulse.wasm", "sha256": "", "every": "30s" }
+}

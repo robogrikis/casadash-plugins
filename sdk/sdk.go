@@ -1,0 +1,199 @@
+// Package sdk is the Go SDK for CasaDash code plugins.
+//
+// A plugin is a Go program built for WebAssembly:
+//
+//	GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -o myplugin.wasm .
+//
+// It registers one function with Handle in init(). CasaDash calls it each
+// time the widget needs data, with the widget's settings, and shows what it
+// returns: stats, meters and a list. The plugin reaches the network only
+// through Fetch, and only the hosts CasaDash allows (see docs/plugins.md in
+// the CasaDash repository).
+package sdk
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+)
+
+// Input is what CasaDash passes to a run.
+type Input struct {
+	Settings map[string]any `json:"settings"`
+	Now      time.Time      `json:"now"`
+}
+
+// String returns a text, url, select or secret setting.
+func (in Input) String(key string) string {
+	switch v := in.Settings[key].(type) {
+	case string:
+		return v
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	}
+	return ""
+}
+
+// Number returns a number setting.
+func (in Input) Number(key string) float64 {
+	switch v := in.Settings[key].(type) {
+	case float64:
+		return v
+	case string:
+		f, _ := strconv.ParseFloat(v, 64)
+		return f
+	}
+	return 0
+}
+
+// Bool returns a bool setting.
+func (in Input) Bool(key string) bool {
+	b, _ := in.Settings[key].(bool)
+	return b
+}
+
+// Output is what the widget shows. Every part is optional.
+type Output struct {
+	Title  string  `json:"title,omitempty"`
+	Link   string  `json:"link,omitempty"`
+	Stats  []Stat  `json:"stats,omitempty"`
+	Meters []Meter `json:"meters,omitempty"`
+	Items  []Item  `json:"items,omitempty"`
+	Error  string  `json:"error,omitempty"`
+}
+
+// Stat is a big number with a label, e.g. "Blocked today: 1,234".
+type Stat struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// Meter is a bar, e.g. "CPU 42%". Value is the text shown next to the label;
+// empty shows the percent.
+type Meter struct {
+	Label   string  `json:"label"`
+	Value   string  `json:"value,omitempty"`
+	Percent float64 `json:"percent"`
+}
+
+// Item is one line of the list.
+type Item struct {
+	Title string `json:"title"`
+	Link  string `json:"link,omitempty"`
+	Meta  string `json:"meta,omitempty"`
+}
+
+// Request is an HTTP request made through CasaDash.
+type Request struct {
+	Method  string            `json:"method,omitempty"`
+	URL     string            `json:"url"`
+	Headers map[string]string `json:"headers,omitempty"`
+	Body    string            `json:"body,omitempty"`
+	// Insecure skips TLS certificate checks. Only set it from a setting the
+	// user ticked (for self-signed certificates).
+	Insecure bool `json:"insecure,omitempty"`
+}
+
+// Response is the answer. Fetch returns an error for network problems and
+// refused hosts, not for HTTP error statuses: check Status.
+type Response struct {
+	Status  int               `json:"status"`
+	Headers map[string]string `json:"headers,omitempty"`
+	Body    string            `json:"body"`
+	Error   string            `json:"error,omitempty"`
+}
+
+// JSON decodes the body.
+func (r Response) JSON(v any) error {
+	if err := json.Unmarshal([]byte(r.Body), v); err != nil {
+		return fmt.Errorf("response is not JSON: %w", err)
+	}
+	return nil
+}
+
+// OK reports a 2xx status.
+func (r Response) OK() bool { return r.Status >= 200 && r.Status < 300 }
+
+var handler func(Input) (Output, error)
+
+// Handle registers the plugin's function. Call it from init().
+func Handle(fn func(Input) (Output, error)) { handler = fn }
+
+// Fetch makes an HTTP request through CasaDash.
+func Fetch(req Request) (Response, error) {
+	b, err := json.Marshal(req)
+	if err != nil {
+		return Response{}, err
+	}
+	raw, err := fetchImpl(b)
+	if err != nil {
+		return Response{}, err
+	}
+	var resp Response
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return Response{}, fmt.Errorf("bad response from CasaDash: %w", err)
+	}
+	if resp.Error != "" {
+		return resp, errors.New(resp.Error)
+	}
+	return resp, nil
+}
+
+// GetJSON fetches a URL and decodes a 2xx JSON answer into v.
+func GetJSON(url string, headers map[string]string, v any) error {
+	resp, err := Fetch(Request{URL: url, Headers: headers})
+	if err != nil {
+		return err
+	}
+	if !resp.OK() {
+		return HTTPError(resp)
+	}
+	return resp.JSON(v)
+}
+
+// HTTPError turns a non-2xx response into a short error.
+func HTTPError(resp Response) error {
+	body := resp.Body
+	if len(body) > 200 {
+		body = body[:200] + "…"
+	}
+	switch resp.Status {
+	case 401, 403:
+		return fmt.Errorf("HTTP %d: check the API key or password", resp.Status)
+	}
+	return fmt.Errorf("HTTP %d: %s", resp.Status, body)
+}
+
+// Log writes a line to the CasaDash server log (a few lines per run).
+func Log(format string, args ...any) { logImpl(fmt.Sprintf(format, args...)) }
+
+// run executes the handler on one JSON input and returns the JSON output.
+func run(in []byte) []byte {
+	var input Input
+	out := Output{}
+	if err := json.Unmarshal(in, &input); err != nil {
+		out.Error = "bad input: " + err.Error()
+	} else if handler == nil {
+		out.Error = "the plugin did not call sdk.Handle"
+	} else if o, err := safeCall(input); err != nil {
+		out = Output{Error: err.Error()}
+	} else {
+		out = o
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		b, _ = json.Marshal(Output{Error: err.Error()})
+	}
+	return b
+}
+
+func safeCall(in Input) (out Output, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("plugin crashed: %v", r)
+		}
+	}()
+	return handler(in)
+}
