@@ -3,7 +3,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -38,11 +37,11 @@ func run(in sdk.Input) (sdk.Output, error) {
 	if !resp.OK() {
 		return sdk.Output{}, sdk.HTTPError(resp)
 	}
-	var raw map[string]any
-	if err := json.Unmarshal([]byte(resp.Body), &raw); err != nil {
+	d, err := ParseJSON([]byte(resp.Body))
+	if err != nil {
 		return sdk.Output{}, fmt.Errorf("Pulse's answer is not JSON (is the address right?)")
 	}
-	return render(Parse(raw), base, in), nil
+	return render(d, base, in), nil
 }
 
 func render(d *Data, base string, in sdk.Input) sdk.Output {

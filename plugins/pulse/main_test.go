@@ -3,6 +3,8 @@
 package main
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -23,8 +25,13 @@ const stateResources = `{
    {"id":"r-ct","type":"system-container","name":"docker-lxc","parentName":"pve","status":"running","cpu":{"current":18},"memory":{"current":46}},
    {"id":"r-dh","type":"docker-host","name":"docker-lxc","status":"online","cpu":{"current":12.5}},
    {"id":"r-dc","type":"app-container","technology":"docker","name":"jellyfin","parentId":"r-dh","status":"running"},
-   {"id":"r-st","type":"storage","name":"local-lvm","status":"available","disk":{"used":30,"total":120}}
- ]
+   {"id":"r-st","type":"storage","name":"local-lvm","status":"available","disk":{"used":30,"total":120}},
+   {"id":"r-img","type":"docker-image","name":"nginx:latest","parentId":"r-dh","status":"online","labels":{"maintainer":"x"}},
+   {"id":"r-net","type":"docker-network","name":"bridge","parentId":"r-dh","status":"online"},
+   {"id":"r-vol","type":"docker-volume","name":"data","parentId":"r-dh","status":"online"}
+ ],
+ "metrics": {"r-node": {"cpu": [{"t": 1, "v": 2}, {"t": 2, "v": 3}]}},
+ "capabilityCatalog": {"anything": ["goes", 1, true]}
 }`
 
 func TestPulse(t *testing.T) {
@@ -56,5 +63,34 @@ func TestPulse(t *testing.T) {
 	out, _ = sdk.Call(sdk.Input{Settings: map[string]any{"url": "http://192.168.1.5:7655", "token": "wrong"}})
 	if !strings.Contains(out.Error, "monitoring:read") {
 		t.Errorf("auth error: %q", out.Error)
+	}
+}
+
+// ParseJSON reads only some fields; it must give the same result as
+// decoding everything, and skip Docker images, networks and volumes.
+func TestParseJSONMatchesFull(t *testing.T) {
+	var raw map[string]any
+	if err := json.Unmarshal([]byte(stateResources), &raw); err != nil {
+		t.Fatal(err)
+	}
+	full := Parse(raw)
+	fast, err := ParseJSON([]byte(stateResources))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(full, fast) {
+		t.Errorf("fast parse differs:\nfull %+v\nfast %+v", full, fast)
+	}
+	if len(fast.Resources) != 7 || fast.Counts["docker"].Total != 1 {
+		t.Errorf("images/networks/volumes counted: %d resources, %+v", len(fast.Resources), fast.Counts)
+	}
+
+	legacy := `{"nodes":[{"id":"n1","name":"pve","status":"online","cpu":0.2}],"vms":[{"id":"v1","name":"ha","status":"running"}]}`
+	d, err := ParseJSON([]byte(legacy))
+	if err != nil || d.Format != "legacy" || len(d.Resources) != 2 {
+		t.Errorf("legacy: %+v %v", d, err)
+	}
+	if _, err := ParseJSON([]byte("<html>")); err == nil {
+		t.Error("HTML accepted")
 	}
 }

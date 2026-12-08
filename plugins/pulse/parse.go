@@ -6,6 +6,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -51,6 +52,78 @@ type Data struct {
 	Format    string           `json:"format"` // "resources" (current Pulse) or "legacy"
 }
 
+// slimResource holds only the fields Parse reads. Pulse's /api/state can be
+// several MB (labels, metric history, catalogs); decoding all of it into
+// maps is slow inside WebAssembly, so ParseJSON skips everything else.
+type slimResource struct {
+	ID            json.RawMessage `json:"id"`
+	Type          json.RawMessage `json:"type"`
+	Technology    json.RawMessage `json:"technology"`
+	PlatformType  json.RawMessage `json:"platformType"`
+	DisplayName   json.RawMessage `json:"displayName"`
+	Name          json.RawMessage `json:"name"`
+	ParentName    json.RawMessage `json:"parentName"`
+	ParentID      json.RawMessage `json:"parentId"`
+	Status        json.RawMessage `json:"status"`
+	Uptime        json.RawMessage `json:"uptime"`
+	IncidentCount json.RawMessage `json:"incidentCount"`
+	CPU           json.RawMessage `json:"cpu"`
+	Memory        json.RawMessage `json:"memory"`
+	Disk          json.RawMessage `json:"disk"`
+}
+
+func (r slimResource) toMap() map[string]any {
+	m := map[string]any{}
+	for k, raw := range map[string]json.RawMessage{
+		"id": r.ID, "type": r.Type, "technology": r.Technology, "platformType": r.PlatformType,
+		"displayName": r.DisplayName, "name": r.Name, "parentName": r.ParentName, "parentId": r.ParentID,
+		"status": r.Status, "uptime": r.Uptime, "incidentCount": r.IncidentCount,
+		"cpu": r.CPU, "memory": r.Memory, "disk": r.Disk,
+	} {
+		var v any
+		if len(raw) > 0 && json.Unmarshal(raw, &v) == nil && v != nil {
+			m[k] = v
+		}
+	}
+	return m
+}
+
+// ParseJSON parses the raw /api/state body, reading only what it needs.
+func ParseJSON(body []byte) (*Data, error) {
+	var doc struct {
+		Resources    []slimResource   `json:"resources"`
+		ActiveAlerts []map[string]any `json:"activeAlerts"`
+	}
+	if err := json.Unmarshal(body, &doc); err != nil || len(doc.Resources) == 0 {
+		// older Pulse (nodes/vms/containers) or an odd shape: read it all
+		var raw map[string]any
+		if err := json.Unmarshal(body, &raw); err != nil {
+			return nil, err
+		}
+		return Parse(raw), nil
+	}
+	res := make([]any, 0, len(doc.Resources))
+	for _, r := range doc.Resources {
+		res = append(res, r.toMap())
+	}
+	alerts := make([]any, 0, len(doc.ActiveAlerts))
+	for _, a := range doc.ActiveAlerts {
+		alerts = append(alerts, a)
+	}
+	return Parse(map[string]any{"resources": res, "activeAlerts": alerts}), nil
+}
+
+// ignored reports resource types that are not things that run: Docker
+// images, networks and volumes. Counting them made "Containers" show
+// hundreds when a host has a few dozen.
+func ignored(typ string) bool {
+	switch strings.ToLower(typ) {
+	case "docker-image", "docker-network", "docker-volume", "image", "network", "volume":
+		return true
+	}
+	return false
+}
+
 // Parse converts a Pulse /api/state document into Data.
 func Parse(raw map[string]any) *Data {
 	d := &Data{Resources: []Resource{}, Alerts: []Alert{}, Counts: map[string]Count{}}
@@ -61,7 +134,9 @@ func Parse(raw map[string]any) *Data {
 			byID[str(r, "id")] = firstNonEmpty(str(r, "displayName"), str(r, "name"))
 		}
 		for _, r := range res {
-			d.Resources = append(d.Resources, fromResource(r, byID))
+			if !ignored(str(r, "type")) {
+				d.Resources = append(d.Resources, fromResource(r, byID))
+			}
 		}
 	} else {
 		d.Format = "legacy"

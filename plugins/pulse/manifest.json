@@ -2,7 +2,7 @@
   "api": 1,
   "id": "pulse",
   "name": "Pulse",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Everything Pulse monitors at a glance: what is up, how busy your hosts are, and active alerts.",
   "author": "CasaDash",
   "license": "AGPL-3.0-or-later",
