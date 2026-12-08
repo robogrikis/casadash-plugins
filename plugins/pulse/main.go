@@ -47,6 +47,8 @@ func run(in sdk.Input) (sdk.Output, error) {
 
 func render(d *Data, base string, in sdk.Input) sdk.Output {
 	out := sdk.Output{Title: "Pulse", Link: base}
+	// everything, for ui.html (tabs, show stopped, per-node disks)
+	out.Data = map[string]any{"resources": d.Resources, "alerts": d.Alerts, "counts": d.Counts, "url": base}
 
 	// stats: up/total per kind, in Pulse's usual order, then alerts
 	kinds := make([]string, 0, len(d.Counts))

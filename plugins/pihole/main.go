@@ -68,6 +68,44 @@ func run(in sdk.Input) (sdk.Output, error) {
 		}()
 	}
 
+	switch in.Action {
+	case "pause", "resume":
+		body := `{"blocking":false,"timer":300}`
+		msg := "Ad blocking paused for 5 minutes"
+		if in.Action == "resume" {
+			body, msg = `{"blocking":true,"timer":null}`, "Ad blocking is on again"
+		}
+		h := map[string]string{"Content-Type": "application/json"}
+		for k, v := range headers {
+			h[k] = v
+		}
+		resp, err := sdk.Fetch(sdk.Request{Method: "POST", URL: base + "/api/dns/blocking", Body: body, Headers: h, Insecure: insecure})
+		if err != nil {
+			return sdk.Output{}, err
+		}
+		if !resp.OK() {
+			return sdk.Output{}, sdk.HTTPError(resp)
+		}
+		return sdk.Output{Title: msg}, nil
+	case "":
+	default:
+		return sdk.Output{}, fmt.Errorf("unknown action %q", in.Action)
+	}
+
+	blocking := "–"
+	if resp, err := sdk.Fetch(sdk.Request{URL: base + "/api/dns/blocking", Headers: headers, Insecure: insecure}); err == nil && resp.OK() {
+		var b struct {
+			Blocking string   `json:"blocking"`
+			Timer    *float64 `json:"timer"`
+		}
+		if resp.JSON(&b) == nil && b.Blocking != "" {
+			blocking = b.Blocking
+			if b.Timer != nil && *b.Timer > 0 {
+				blocking += fmt.Sprintf(" (%.0fs)", *b.Timer)
+			}
+		}
+	}
+
 	resp, err := sdk.Fetch(sdk.Request{URL: base + "/api/stats/summary", Headers: headers, Insecure: insecure})
 	if err != nil {
 		return sdk.Output{}, err
@@ -90,6 +128,7 @@ func run(in sdk.Input) (sdk.Output, error) {
 			{Label: "Blocked", Value: thousands(s.Queries.Blocked)},
 			{Label: "Clients", Value: thousands(s.Clients.Active)},
 			{Label: "On blocklist", Value: thousands(s.Gravity.DomainsBeingBlocked)},
+			{Label: "Blocking", Value: blocking},
 		},
 		Meters: []sdk.Meter{{Label: "Blocked", Percent: s.Queries.PercentBlocked, Value: fmt.Sprintf("%.1f%%", s.Queries.PercentBlocked)}},
 	}, nil

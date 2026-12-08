@@ -2,7 +2,7 @@
   "api": 1,
   "id": "pihole",
   "name": "Pi-hole",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pi-hole v6: queries and blocked requests today, active clients and blocklist size.",
   "author": "CasaDash",
   "license": "AGPL-3.0-or-later",
@@ -12,6 +12,10 @@
     { "key": "url", "label": "Pi-hole address", "type": "url", "required": true, "placeholder": "http://192.168.1.x", "help": "Without /admin, e.g. http://192.168.1.x or http://192.168.1.x:8080." },
     { "key": "password", "label": "App password", "type": "secret", "help": "Pi-hole → Settings → Web interface / API → Configure app password. Leave empty if Pi-hole has no password." },
     { "key": "insecure", "label": "Accept a self-signed certificate", "type": "bool", "default": false }
+  ],
+  "actions": [
+    { "id": "pause", "label": "Pause 5 min", "confirm": "Pause ad blocking on this Pi-hole for 5 minutes?" },
+    { "id": "resume", "label": "Resume", "confirm": "Turn ad blocking on again?" }
   ],
   "code": { "wasm": "pihole.wasm", "sha256": "", "every": "1m" }
 }

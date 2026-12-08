@@ -6,7 +6,7 @@ Shows what [Pulse](https://github.com/rcourtman/Pulse) monitors in one widget:
 - **Meters**: CPU and RAM of your Proxmox nodes, agent hosts and Docker hosts.
 - **List**: active alerts first, then VMs and containers that are down, then the busiest guests.
 
-This is the code-plugin version of CasaDash's built-in Pulse widget. The built-in one stays until this plugin can do everything it does (its tabs and stopped/running toggle need custom widget UI, planned for phase 4).
+The widget has its own view, like CasaDash's built-in Pulse widget: alerts, counts, meters for each host, and tabs for **VMs & LXC**, **Docker**, **Storage** and others, with a *stopped* toggle. Version 1.1 needs CasaDash 0.5 or newer.
 
 ## Setup
 

@@ -11,10 +11,10 @@ CasaDash has two kinds of plugins:
 
 | Plugin | What it shows | Install URL |
 |---|---|---|
-| [Pulse](plugins/pulse/README.md) | What [Pulse](https://github.com/rcourtman/Pulse) monitors: up/down counts, host CPU and RAM, alerts | `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/pulse/manifest.json` |
-| [Pi-hole](plugins/pihole/README.md) | Pi-hole v6: queries, blocked, clients, blocklist size | `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/pihole/manifest.json` |
+| [Pulse](plugins/pulse/README.md) | What [Pulse](https://github.com/rcourtman/Pulse) monitors: alerts, up/down counts, host meters, and tabs for VMs & LXC, Docker and storage | `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/pulse/manifest.json` |
+| [Pi-hole](plugins/pihole/README.md) | Pi-hole v6: queries, blocked, clients, blocklist size; pause and resume blocking | `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/pihole/manifest.json` |
 
-To install one: **CasaDash → Settings → Plugins → Install from a URL**, paste the install URL, then **Add widget**. Each plugin's README explains its settings. Code plugins need CasaDash 0.4 or newer.
+To install one: open **CasaDash → Settings → Plugins**; they are listed under *From the plugins repository* (CasaDash 0.5 or newer). Or use **Install from a URL** with the install URL. Then **Add widget**. Each plugin's README explains its settings. Code plugins need CasaDash 0.4 or newer; Pulse and Pi-hole 1.1 (own UI, actions) need 0.5.
 
 ## Write a plugin
 
@@ -23,7 +23,9 @@ You need [Go](https://go.dev/dl/) 1.24 or newer.
 1. Copy `templates/go-wasm/` to `plugins/<your-id>/` and set `id`, `name` and `code.wasm` (`<your-id>.wasm`) in its `manifest.json`.
 2. Write `run()` in `main.go`. It gets the settings (`in.String("url")`, `in.Number(...)`, `in.Bool(...)`) and returns an `sdk.Output`: `Stats`, `Meters` and `Items`, all optional. Use `sdk.Fetch` or `sdk.GetJSON` for HTTP.
 3. Test it like any Go code: set `sdk.FetchFunc` to fake the API and call `sdk.Call(...)` (see the tests next to each plugin).
-4. `./build.sh` runs the tests and builds everything into `dist/`. To try it in CasaDash, serve that folder, e.g. `python3 -m http.server -d dist 8000`, and install `http://<this machine>:8000/<your-id>/manifest.json`.
+4. Optional: a widget UI of your own. Add `"ui": "ui.html"` to the manifest, put the data it needs in `out.Data`, and write `ui.html` with `<script src="casadash.js"></script>` (the helper in `sdk/ui/`, inlined by the build): `casadash.onUpdate(({ data, theme }) => ...)` draws, `casadash.open(url)` opens links, `casadash.h(tag, attrs, ...children)` builds elements safely. The UI runs in a locked-down frame with no network, so everything comes from `data`. See `plugins/pulse/ui.html`.
+5. Optional: actions, buttons like *Pause*. Declare them in the manifest (`"actions": [{"id": "pause", "label": "Pause 5 min", "confirm": "..."}]`) and handle `in.Action` in `run()`. Only the CasaDash admin can run them, after confirming. See `plugins/pihole`.
+6. `./build.sh` runs the tests and builds everything into `dist/`. To try it in CasaDash, serve that folder, e.g. `python3 -m http.server -d dist 8000`, and install `http://<this machine>:8000/<your-id>/manifest.json`.
 
 The manifest format, the sandbox rules and the ABI (for other languages) are in [CasaDash's docs/plugins.md](https://github.com/robogrikis/casadash/blob/main/docs/plugins.md).
 
@@ -31,7 +33,7 @@ Pull requests with new plugins are welcome. Please include a README that explain
 
 ## How releases work
 
-On every push to `main`, CI runs the tests, builds all plugins with `go run ./tools/dist`, and publishes `dist/` to the `dist` branch: each plugin gets `manifest.json` (with the SHA-256 of its `.wasm` filled in), `README.md` and the `.wasm`, plus a `catalog.json` listing them all. CasaDash refuses a module that doesn't match its checksum.
+On every push to `main`, CI runs the tests, builds all plugins with `go run ./tools/dist`, and publishes `dist/` to the `dist` branch: each plugin gets `manifest.json` (with the SHA-256 of its `.wasm` filled in), `README.md`, the `.wasm` and its `ui.html` if it has one, plus a `catalog.json` listing them all. CasaDash refuses a module that doesn't match its checksum.
 
 ## License
 

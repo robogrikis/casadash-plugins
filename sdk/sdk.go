@@ -23,6 +23,9 @@ import (
 type Input struct {
 	Settings map[string]any `json:"settings"`
 	Now      time.Time      `json:"now"`
+	// Action is set when the admin pressed one of the plugin's actions
+	// (declared in manifest.json); empty for a normal refresh.
+	Action string `json:"action,omitempty"`
 }
 
 // String returns a text, url, select or secret setting.
@@ -61,7 +64,9 @@ type Output struct {
 	Stats  []Stat  `json:"stats,omitempty"`
 	Meters []Meter `json:"meters,omitempty"`
 	Items  []Item  `json:"items,omitempty"`
-	Error  string  `json:"error,omitempty"`
+	// Data is passed to the plugin's own UI (ui.html), if it has one.
+	Data  any    `json:"data,omitempty"`
+	Error string `json:"error,omitempty"`
 }
 
 // Stat is a big number with a label, e.g. "Blocked today: 1,234".

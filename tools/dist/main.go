@@ -3,12 +3,14 @@
 //	dist/<id>/manifest.json   with code.sha256 filled in
 //	dist/<id>/README.md
 //	dist/<id>/<id>.wasm
+//	dist/<id>/ui.html         if the plugin has one, with sdk/ui/casadash.js inlined
 //	dist/catalog.json         list of all plugins, for CasaDash
 //
 // Run it from the repository root: go run ./tools/dist
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -25,6 +27,7 @@ type entry struct {
 	Version     string `json:"version"`
 	Description string `json:"description"`
 	Icon        string `json:"icon,omitempty"`
+	Homepage    string `json:"homepage,omitempty"`
 	Manifest    string `json:"manifest"` // relative to catalog.json
 }
 
@@ -84,15 +87,44 @@ func build(src, out string) error {
 		if err := os.WriteFile(filepath.Join(target, "manifest.json"), append(mb, '\n'), 0o644); err != nil {
 			return err
 		}
+		if ui, ok := m["ui"].(string); ok && ui != "" {
+			if err := copyUI(filepath.Join(dir, ui), filepath.Join(target, ui)); err != nil {
+				return fmt.Errorf("%s: %w", id, err)
+			}
+		}
 		if rb, err := os.ReadFile(filepath.Join(dir, "README.md")); err == nil {
 			if err := os.WriteFile(filepath.Join(target, "README.md"), rb, 0o644); err != nil {
 				return err
 			}
 		}
 		str := func(k string) string { s, _ := m[k].(string); return s }
-		catalog = append(catalog, entry{ID: id, Name: str("name"), Version: str("version"), Description: str("description"), Icon: str("icon"), Manifest: id + "/manifest.json"})
+		catalog = append(catalog, entry{ID: id, Name: str("name"), Version: str("version"), Description: str("description"), Icon: str("icon"), Homepage: str("homepage"), Manifest: id + "/manifest.json"})
 		fmt.Printf("%-12s %s  %6d KB\n", id, code["sha256"], len(wb)/1024)
 	}
 	cb, _ := json.MarshalIndent(map[string]any{"api": 1, "plugins": catalog}, "", "  ")
 	return os.WriteFile(filepath.Join(out, "catalog.json"), append(cb, '\n'), 0o644)
+}
+
+// copyUI copies a plugin's ui.html. The UI runs with a CSP that blocks
+// loading files, so <script src="casadash.js"></script> is replaced by the
+// helper's source inline. Any "</script" inside the helper is written as
+// "<\/script" so it cannot end the inline script early.
+func copyUI(src, dst string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	tag := []byte(`<script src="casadash.js"></script>`)
+	if bytes.Contains(b, tag) {
+		js, err := os.ReadFile(filepath.Join("sdk", "ui", "casadash.js"))
+		if err != nil {
+			return err
+		}
+		js = bytes.ReplaceAll(js, []byte("</script"), []byte(`<\/script`))
+		b = bytes.ReplaceAll(b, tag, append(append([]byte("<script>\n"), js...), []byte("</script>")...))
+	}
+	if len(b) > 512<<10 {
+		return fmt.Errorf("%s is larger than 512 KB", src)
+	}
+	return os.WriteFile(dst, b, 0o644)
 }
