@@ -5,7 +5,7 @@ The smallest useful code plugin: it requests a URL and shows the HTTP status and
 ## Files
 
 - `manifest.json`: name, settings and `code`. `sha256` is filled in by `build.sh`.
-- `main.go`: registers one function with `sdk.Handle`. It gets the settings and returns what the widget shows.
+- `main.go`: registers one function with `sdk.Handle`. It gets the settings and returns what the widget shows. Use `in.Fetch` / `in.GetJSON` for HTTP.
 - `main_test.go`: a normal Go test. `sdk.FetchFunc` answers the plugin's requests, so no server is needed.
 
 ## Build and try

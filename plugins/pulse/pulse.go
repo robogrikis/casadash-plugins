@@ -1,8 +1,13 @@
-// Pulse for CasaDash: a summary of everything Pulse (rcourtman/Pulse)
-// monitors: what is up, how busy the hosts are, and active alerts.
-package main
+// Package pulse is the Pulse plugin for CasaDash: a summary of everything
+// Pulse (rcourtman/Pulse) monitors: what is up, how busy the hosts are, and
+// active alerts.
+//
+// It is built two ways: as WebAssembly (./wasm) for any CasaDash that
+// installs it, and compiled into CasaDash itself as a native plugin.
+package pulse
 
 import (
+	"embed"
 	"fmt"
 	"sort"
 	"strings"
@@ -10,9 +15,10 @@ import (
 	"github.com/robogrikis/casadash-plugins/sdk"
 )
 
-func init() { sdk.Handle(run) }
-
-func main() {}
+// Files holds manifest.json, README.md and ui.html, for CasaDash's native build.
+//
+//go:embed manifest.json README.md ui.html
+var Files embed.FS
 
 var kindLabel = map[string]string{
 	"node": "Nodes", "host": "Hosts", "docker-host": "Docker hosts", "pbs": "Backup",
@@ -21,13 +27,14 @@ var kindLabel = map[string]string{
 
 var infraKinds = map[string]bool{"node": true, "host": true, "docker-host": true, "pbs": true}
 
-func run(in sdk.Input) (sdk.Output, error) {
+// Run is one refresh (or action) of a widget.
+func Run(in sdk.Input) (sdk.Output, error) {
 	base := strings.TrimRight(in.String("url"), "/")
 	headers := map[string]string{"Accept": "application/json"}
 	if tok := in.String("token"); tok != "" {
 		headers["X-API-Token"] = tok
 	}
-	resp, err := sdk.Fetch(sdk.Request{URL: base + "/api/state", Headers: headers, Insecure: in.Bool("insecure")})
+	resp, err := in.Fetch(sdk.Request{URL: base + "/api/state", Headers: headers, Insecure: in.Bool("insecure")})
 	if err != nil {
 		return sdk.Output{}, err
 	}

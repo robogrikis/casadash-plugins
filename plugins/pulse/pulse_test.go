@@ -1,11 +1,13 @@
 //go:build !wasip1
 
-package main
+package pulse
 
 import (
+	"context"
 	"encoding/json"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/robogrikis/casadash-plugins/sdk"
@@ -33,6 +35,8 @@ const stateResources = `{
  "metrics": {"r-node": {"cpu": [{"t": 1, "v": 2}, {"t": 2, "v": 3}]}},
  "capabilityCatalog": {"anything": ["goes", 1, true]}
 }`
+
+func init() { sdk.Handle(Run) }
 
 func TestPulse(t *testing.T) {
 	const token = "0123456789abcdef-test"
@@ -92,5 +96,44 @@ func TestParseJSONMatchesFull(t *testing.T) {
 	}
 	if _, err := ParseJSON([]byte("<html>")); err == nil {
 		t.Error("HTML accepted")
+	}
+}
+
+// Built into CasaDash, runs get their own fetch and may overlap.
+func TestNative(t *testing.T) {
+	sdk.FetchFunc = nil // the native path must not use the global fetch
+	run := sdk.Native(Run)
+	answer := func(body string) func([]byte) []byte {
+		return func(req []byte) []byte {
+			var r sdk.Request
+			if err := json.Unmarshal(req, &r); err != nil || r.URL != "http://192.168.1.5:7655/api/state" {
+				b, _ := json.Marshal(sdk.Response{Error: "refused"})
+				return b
+			}
+			b, _ := json.Marshal(sdk.Response{Status: 200, Body: body})
+			return b
+		}
+	}
+	other := `{"resources":[{"id":"n","type":"node","name":"other","status":"online"}]}`
+	var wg sync.WaitGroup
+	outs := make([]sdk.Output, 2)
+	for i, body := range []string{stateResources, other} {
+		wg.Add(1)
+		go func(i int, body string) {
+			defer wg.Done()
+			in, _ := json.Marshal(map[string]any{"settings": map[string]any{"url": "http://192.168.1.5:7655"}})
+			_ = json.Unmarshal(run(context.Background(), in, answer(body), func(string) {}), &outs[i])
+		}(i, body)
+	}
+	wg.Wait()
+	if outs[0].Error != "" || len(outs[0].Stats) == 0 || outs[0].Stats[0].Value != "1/1" {
+		t.Errorf("run 1: %+v", outs[0])
+	}
+	if outs[1].Error != "" || len(outs[1].Meters) != 0 || outs[1].Stats[0].Label != "Nodes" {
+		t.Errorf("run 2 got the other run's data: %+v", outs[1])
+	}
+	files, err := Files.ReadDir(".")
+	if err != nil || len(files) != 3 {
+		t.Errorf("embedded files: %v %v", files, err)
 	}
 }

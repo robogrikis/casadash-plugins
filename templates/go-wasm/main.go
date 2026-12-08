@@ -14,7 +14,7 @@ func init() { sdk.Handle(run) }
 func run(in sdk.Input) (sdk.Output, error) {
 	url := in.String("url")
 	start := time.Now()
-	resp, err := sdk.Fetch(sdk.Request{Method: "GET", URL: url})
+	resp, err := in.Fetch(sdk.Request{Method: "GET", URL: url})
 	if err != nil {
 		return sdk.Output{}, err
 	}

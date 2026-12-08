@@ -39,7 +39,7 @@ func run(in sdk.Input) (sdk.Output, error) {
 
 	if pw := in.String("password"); pw != "" {
 		body, _ := json.Marshal(map[string]string{"password": pw})
-		resp, err := sdk.Fetch(sdk.Request{Method: "POST", URL: base + "/api/auth", Body: string(body),
+		resp, err := in.Fetch(sdk.Request{Method: "POST", URL: base + "/api/auth", Body: string(body),
 			Headers: map[string]string{"Content-Type": "application/json"}, Insecure: insecure})
 		if err != nil {
 			return sdk.Output{}, err
@@ -64,7 +64,7 @@ func run(in sdk.Input) (sdk.Output, error) {
 		}
 		headers["X-FTL-SID"] = auth.Session.SID
 		defer func() {
-			_, _ = sdk.Fetch(sdk.Request{Method: "DELETE", URL: base + "/api/auth", Headers: headers, Insecure: insecure})
+			_, _ = in.Fetch(sdk.Request{Method: "DELETE", URL: base + "/api/auth", Headers: headers, Insecure: insecure})
 		}()
 	}
 
@@ -79,7 +79,7 @@ func run(in sdk.Input) (sdk.Output, error) {
 		for k, v := range headers {
 			h[k] = v
 		}
-		resp, err := sdk.Fetch(sdk.Request{Method: "POST", URL: base + "/api/dns/blocking", Body: body, Headers: h, Insecure: insecure})
+		resp, err := in.Fetch(sdk.Request{Method: "POST", URL: base + "/api/dns/blocking", Body: body, Headers: h, Insecure: insecure})
 		if err != nil {
 			return sdk.Output{}, err
 		}
@@ -93,7 +93,7 @@ func run(in sdk.Input) (sdk.Output, error) {
 	}
 
 	blocking := "–"
-	if resp, err := sdk.Fetch(sdk.Request{URL: base + "/api/dns/blocking", Headers: headers, Insecure: insecure}); err == nil && resp.OK() {
+	if resp, err := in.Fetch(sdk.Request{URL: base + "/api/dns/blocking", Headers: headers, Insecure: insecure}); err == nil && resp.OK() {
 		var b struct {
 			Blocking string   `json:"blocking"`
 			Timer    *float64 `json:"timer"`
@@ -106,7 +106,7 @@ func run(in sdk.Input) (sdk.Output, error) {
 		}
 	}
 
-	resp, err := sdk.Fetch(sdk.Request{URL: base + "/api/stats/summary", Headers: headers, Insecure: insecure})
+	resp, err := in.Fetch(sdk.Request{URL: base + "/api/stats/summary", Headers: headers, Insecure: insecure})
 	if err != nil {
 		return sdk.Output{}, err
 	}

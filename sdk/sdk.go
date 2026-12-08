@@ -9,6 +9,10 @@
 // returns: stats, meters and a list. The plugin reaches the network only
 // through Fetch, and only the hosts CasaDash allows (see docs/plugins.md in
 // the CasaDash repository).
+//
+// Use in.Fetch, in.GetJSON and in.Log rather than the package functions:
+// they work both in WebAssembly and when CasaDash builds the plugin in
+// natively (see Native), where several runs can happen at once.
 package sdk
 
 import (
@@ -26,6 +30,32 @@ type Input struct {
 	// Action is set when the admin pressed one of the plugin's actions
 	// (declared in manifest.json); empty for a normal refresh.
 	Action string `json:"action,omitempty"`
+
+	// set for native runs (see Native); nil in WebAssembly
+	fetch func(Request) (Response, error)
+	log   func(string)
+}
+
+// Fetch makes an HTTP request through CasaDash for this run.
+func (in Input) Fetch(req Request) (Response, error) {
+	if in.fetch != nil {
+		return in.fetch(req)
+	}
+	return Fetch(req)
+}
+
+// GetJSON fetches a URL for this run and decodes a 2xx JSON answer into v.
+func (in Input) GetJSON(url string, headers map[string]string, v any) error {
+	return getJSON(in.Fetch, url, headers, v)
+}
+
+// Log writes a line to the CasaDash server log (a few lines per run).
+func (in Input) Log(format string, args ...any) {
+	if in.log != nil {
+		in.log(fmt.Sprintf(format, args...))
+		return
+	}
+	Log(format, args...)
 }
 
 // String returns a text, url, select or secret setting.
@@ -126,13 +156,17 @@ var handler func(Input) (Output, error)
 // Handle registers the plugin's function. Call it from init().
 func Handle(fn func(Input) (Output, error)) { handler = fn }
 
-// Fetch makes an HTTP request through CasaDash.
-func Fetch(req Request) (Response, error) {
+// Fetch makes an HTTP request through CasaDash. Prefer in.Fetch.
+func Fetch(req Request) (Response, error) { return fetchVia(fetchImpl, req) }
+
+// fetchVia sends a request through a JSON transport (the host function in
+// WebAssembly, CasaDash's fetch for native runs).
+func fetchVia(impl func([]byte) ([]byte, error), req Request) (Response, error) {
 	b, err := json.Marshal(req)
 	if err != nil {
 		return Response{}, err
 	}
-	raw, err := fetchImpl(b)
+	raw, err := impl(b)
 	if err != nil {
 		return Response{}, err
 	}
@@ -146,9 +180,13 @@ func Fetch(req Request) (Response, error) {
 	return resp, nil
 }
 
-// GetJSON fetches a URL and decodes a 2xx JSON answer into v.
+// GetJSON fetches a URL and decodes a 2xx JSON answer into v. Prefer in.GetJSON.
 func GetJSON(url string, headers map[string]string, v any) error {
-	resp, err := Fetch(Request{URL: url, Headers: headers})
+	return getJSON(Fetch, url, headers, v)
+}
+
+func getJSON(fetch func(Request) (Response, error), url string, headers map[string]string, v any) error {
+	resp, err := fetch(Request{URL: url, Headers: headers})
 	if err != nil {
 		return err
 	}
@@ -175,17 +213,24 @@ func HTTPError(resp Response) error {
 func Log(format string, args ...any) { logImpl(fmt.Sprintf(format, args...)) }
 
 // run executes the handler on one JSON input and returns the JSON output.
-func run(in []byte) []byte {
+func run(in []byte) []byte { return runWith(handler, in, nil) }
+
+// runWith runs fn on one JSON input; prep may attach per-run functions.
+func runWith(fn func(Input) (Output, error), in []byte, prep func(*Input)) []byte {
 	var input Input
-	out := Output{}
-	if err := json.Unmarshal(in, &input); err != nil {
+	var out Output
+	switch err := json.Unmarshal(in, &input); {
+	case err != nil:
 		out.Error = "bad input: " + err.Error()
-	} else if handler == nil {
+	case fn == nil:
 		out.Error = "the plugin did not call sdk.Handle"
-	} else if o, err := safeCall(input); err != nil {
-		out = Output{Error: err.Error()}
-	} else {
-		out = o
+	default:
+		if prep != nil {
+			prep(&input)
+		}
+		if out, err = safeCall(fn, input); err != nil {
+			out = Output{Error: err.Error()}
+		}
 	}
 	b, err := json.Marshal(out)
 	if err != nil {
@@ -194,11 +239,11 @@ func run(in []byte) []byte {
 	return b
 }
 
-func safeCall(in Input) (out Output, err error) {
+func safeCall(fn func(Input) (Output, error), in Input) (out Output, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("plugin crashed: %v", r)
 		}
 	}()
-	return handler(in)
+	return fn(in)
 }

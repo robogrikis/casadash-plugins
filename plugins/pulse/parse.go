@@ -3,7 +3,7 @@
 // Current Pulse serves a unified `resources` list plus `activeAlerts`; older
 // versions served separate `nodes`/`vms`/`containers` arrays.
 
-package main
+package pulse
 
 import (
 	"encoding/json"

@@ -6,7 +6,7 @@ Shows what [Pulse](https://github.com/rcourtman/Pulse) monitors in one widget:
 - **Meters**: CPU and RAM of your Proxmox nodes, agent hosts and Docker hosts.
 - **List**: active alerts first, then VMs and containers that are down, then the busiest guests.
 
-The widget has its own view, like CasaDash's built-in Pulse widget: alerts, counts, meters for each host, and tabs for **VMs & LXC**, **Docker**, **Storage** and others, with a *stopped* toggle. Version 1.1 needs CasaDash 0.5 or newer.
+The widget has its own view, like CasaDash's built-in Pulse widget: alerts, counts, meters for each host, and tabs for **VMs & LXC**, **Docker**, **Storage** and others, with a *stopped* toggle. **CasaDash 0.6 and newer have this plugin built in** (Settings → Plugins → Pulse → Add widget), compiled in rather than sandboxed, so it is fast even on a 1-core LXC. The WebAssembly build in `dist/` is for CasaDash 0.5.
 
 ## Setup
 
@@ -19,4 +19,4 @@ The widget refreshes every 30 seconds.
 
 ## How it works
 
-A code plugin (Go, compiled to WebAssembly). `main.go` asks Pulse's `/api/state` through CasaDash (the only address it may contact is the one you typed), `parse.go` understands current and older Pulse versions, and `render()` turns that into stats, meters and a list. `go test ./plugins/pulse/` runs it against a sample Pulse answer.
+A Go plugin, built into CasaDash natively and also compiled to WebAssembly (`wasm/main.go`) for older versions. `pulse.go` asks Pulse's `/api/state` through CasaDash (the only address it may contact is the one you typed), `parse.go` understands current and older Pulse versions, and `render()` turns that into stats, meters and a list. `go test ./plugins/pulse/` runs it against a sample Pulse answer.

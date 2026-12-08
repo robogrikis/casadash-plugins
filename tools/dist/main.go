@@ -6,11 +6,13 @@
 //	dist/<id>/ui.html         if the plugin has one, with sdk/ui/casadash.js inlined
 //	dist/catalog.json         list of all plugins, for CasaDash
 //
+// A plugin that CasaDash can also build in natively is a normal Go package
+// (plugins/<id>) with its WebAssembly entry point in plugins/<id>/wasm.
+//
 // Run it from the repository root: go run ./tools/dist
 package main
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,6 +20,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/robogrikis/casadash-plugins/sdk/ui"
 	"sort"
 )
 
@@ -71,7 +75,11 @@ func build(src, out string) error {
 			return err
 		}
 		wasm := filepath.Join(target, id+".wasm")
-		cmd := exec.Command("go", "build", "-trimpath", "-buildmode=c-shared", "-ldflags=-s -w", "-o", wasm, "./"+filepath.ToSlash(dir))
+		src := dir
+		if st, err := os.Stat(filepath.Join(dir, "wasm")); err == nil && st.IsDir() {
+			src = filepath.Join(dir, "wasm")
+		}
+		cmd := exec.Command("go", "build", "-trimpath", "-buildmode=c-shared", "-ldflags=-s -w", "-o", wasm, "./"+filepath.ToSlash(src))
 		cmd.Env = append(os.Environ(), "GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0")
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
@@ -107,22 +115,13 @@ func build(src, out string) error {
 
 // copyUI copies a plugin's ui.html. The UI runs with a CSP that blocks
 // loading files, so <script src="casadash.js"></script> is replaced by the
-// helper's source inline. Any "</script" inside the helper is written as
-// "<\/script" so it cannot end the inline script early.
+// helper's source inline (see sdk/ui).
 func copyUI(src, dst string) error {
 	b, err := os.ReadFile(src)
 	if err != nil {
 		return err
 	}
-	tag := []byte(`<script src="casadash.js"></script>`)
-	if bytes.Contains(b, tag) {
-		js, err := os.ReadFile(filepath.Join("sdk", "ui", "casadash.js"))
-		if err != nil {
-			return err
-		}
-		js = bytes.ReplaceAll(js, []byte("</script"), []byte(`<\/script`))
-		b = bytes.ReplaceAll(b, tag, append(append([]byte("<script>\n"), js...), []byte("</script>")...))
-	}
+	b = ui.Inline(b)
 	if len(b) > 512<<10 {
 		return fmt.Errorf("%s is larger than 512 KB", src)
 	}
