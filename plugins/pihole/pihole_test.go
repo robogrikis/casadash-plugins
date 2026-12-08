@@ -1,13 +1,17 @@
 //go:build !wasip1
 
-package main
+package pihole
 
 import (
+	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/robogrikis/casadash-plugins/sdk"
 )
+
+func init() { sdk.Handle(Run) }
 
 func TestPihole(t *testing.T) {
 	var calls []string
@@ -58,5 +62,44 @@ func TestPihole(t *testing.T) {
 	out, _ = sdk.Call(sdk.Input{Settings: map[string]any{"url": "http://192.168.1.2", "password": "wrong"}})
 	if !strings.Contains(out.Error, "refused the password") {
 		t.Errorf("wrong password: %q", out.Error)
+	}
+}
+
+// The native build (compiled into CasaDash) fetches through the function
+// CasaDash passes in, never the global one, and runs actions too.
+func TestNative(t *testing.T) {
+	sdk.FetchFunc = nil
+	run := sdk.Native(Run)
+	var seen []string
+	fetch := func(req []byte) []byte {
+		var r sdk.Request
+		_ = json.Unmarshal(req, &r)
+		seen = append(seen, r.Method+" "+strings.TrimPrefix(r.URL, "http://192.168.1.2"))
+		resp := sdk.Response{Status: 200, Body: `{}`}
+		switch {
+		case r.Method == "POST" && strings.HasSuffix(r.URL, "/api/auth"):
+			resp.Body = `{"session":{"valid":true,"sid":"sid-1"}}`
+		case r.Method == "POST" && strings.HasSuffix(r.URL, "/api/dns/blocking"):
+			if r.Headers["X-FTL-SID"] != "sid-1" {
+				resp = sdk.Response{Status: 401}
+			} else {
+				resp.Body = `{"blocking":"disabled","timer":300}`
+			}
+		case r.Method == "DELETE":
+			resp.Status = 204
+		}
+		b, _ := json.Marshal(resp)
+		return b
+	}
+	in, _ := json.Marshal(map[string]any{"action": "pause", "settings": map[string]any{"url": "http://192.168.1.2", "password": "0123456789abcdef-test"}})
+	var out sdk.Output
+	if err := json.Unmarshal(run(context.Background(), in, fetch, func(string) {}), &out); err != nil || out.Error != "" || out.Title == "" {
+		t.Fatalf("pause: %+v %v", out, err)
+	}
+	if got := strings.Join(seen, ","); got != "POST /api/auth,POST /api/dns/blocking,DELETE /api/auth" {
+		t.Errorf("requests: %s", got)
+	}
+	if files, err := Files.ReadDir("."); err != nil || len(files) != 2 {
+		t.Errorf("embedded files: %v %v", files, err)
 	}
 }

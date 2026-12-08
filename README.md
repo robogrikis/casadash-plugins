@@ -1,24 +1,43 @@
 # CasaDash plugins
 
-Code plugins for [CasaDash](https://github.com/robogrikis/casadash), the homelab dashboard you set up from the browser, plus the Go SDK and a template to write your own.
+Every plugin for [CasaDash](https://github.com/robogrikis/casadash), the homelab dashboard you set up from the browser, lives here, together with the Go SDK and a template to write your own. CasaDash itself ships with no plugin switched on: you pick what you need in **Settings → Plugins**, which lists this repository's plugins.
 
-CasaDash has two kinds of plugins:
+## Three kinds of plugins
 
-- **No-code plugins** are a small `manifest.json`: one request, and templates that pick what to show. They ship inside CasaDash (RSS, GitHub releases, Jellyfin, Radarr, Sonarr, Overseerr, Immich, SABnzbd).
-- **Code plugins** live here. They are small programs compiled to WebAssembly, for apps that need a login first or more logic. CasaDash runs them in a sandbox: no files, limited memory and time, and they can only contact the address you type into their settings.
+| Kind | What it is | Good to know |
+|---|---|---|
+| **Light** | A `manifest.json`, no code: one request, and templates that pick what to show. It can have its own layout (`ui.html`) and buttons that send one declared request. | The safest and lightest kind. Anyone can write one. |
+| **Sandboxed** | A small program compiled to WebAssembly, for apps that need a login first or more logic. CasaDash runs it in a sandbox: no files, limited memory and time, and it can only contact the addresses it is allowed to. | Safe even from strangers. Each one uses some memory (the sandbox, and up to 256 MB while it runs), which adds up if you run many on a small LXC. |
+| **Native** | A Sandboxed plugin's Go code compiled straight into CasaDash. | The fastest, and light on memory. It runs with CasaDash's own access, so it is only as safe as its review: only plugins reviewed into this repository become Native. Its updates come with CasaDash updates. |
+
+Plugins from this repository are **verified**: checked by the CasaDash project. You can also add other people's plugin repositories in CasaDash (see below); their plugins show as *not verified*.
 
 ## Plugins
 
-| Plugin | What it shows | Install URL |
+| Plugin | Kind | What it shows |
 |---|---|---|
-| [Pulse](plugins/pulse/README.md) | What [Pulse](https://github.com/rcourtman/Pulse) monitors: alerts, up/down counts, host meters, and tabs for VMs & LXC, Docker and storage | Built into CasaDash 0.6 and newer (nothing to install). For older versions: `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/pulse/manifest.json` |
-| [Pi-hole](plugins/pihole/README.md) | Pi-hole v6: queries, blocked, clients, blocklist size; pause and resume blocking | `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/pihole/manifest.json` |
+| [Pulse](plugins/pulse/README.md) | Native | What [Pulse](https://github.com/rcourtman/Pulse) monitors: alerts, up/down counts, host meters, and tabs for VMs & LXC, Docker and storage |
+| [Pi-hole](plugins/pihole/README.md) | Native | Pi-hole v6: queries, blocked, clients, blocklist size; pause and resume blocking |
+| [RSS feed](plugins/rss/README.md) | Light | The latest items from any RSS or Atom feed |
+| [GitHub releases](plugins/github-releases/README.md) | Light | Recent releases of a GitHub project |
+| [Jellyfin](plugins/jellyfin/README.md) | Light | How many movies, shows, episodes and songs your library has |
+| [Radarr](plugins/radarr/README.md) | Light | Radarr's download queue |
+| [Sonarr](plugins/sonarr/README.md) | Light | Sonarr's download queue |
+| [Overseerr / Jellyseerr](plugins/overseerr/README.md) | Light | Requests: pending, processing, available |
+| [Immich](plugins/immich/README.md) | Light | Photos, videos and storage used |
+| [SABnzbd](plugins/sabnzbd/README.md) | Light | Download speed, what is left and time remaining |
 
-To install one: open **CasaDash → Settings → Plugins**; they are listed under *From the plugins repository* (CasaDash 0.5 or newer). Or use **Install from a URL** with the install URL. Then **Add widget**. Each plugin's README explains its settings. Code plugins need CasaDash 0.4 or newer; Pulse and Pi-hole 1.1 (own UI, actions) need 0.5.
+To install one: open **CasaDash → Settings → Plugins**, pick it under *casadash-plugins*, **Install**, then **Add widget**. Each plugin's README explains its settings. Installing a Light or Sandboxed plugin needs internet; Native ones are already inside CasaDash and install offline.
+
+On CasaDash 0.7 and older, Pulse and Pi-hole install from here as Sandboxed plugins, and the Light ones ship inside CasaDash. The install link of any plugin is `https://raw.githubusercontent.com/robogrikis/casadash-plugins/dist/<id>/manifest.json`.
+
+## Your own plugin repository
+
+Anyone can publish plugins: put your plugins' folders and a `catalog.json` on any web server or a GitHub branch (copy this repository and run `go run ./tools/dist`, which builds both into `dist/`). In CasaDash, add the link to your `catalog.json` under **Settings → Plugins → Plugin repositories**. Your plugins then appear in the list, marked *not verified*, and CasaDash warns before installing them. Other repositories can offer Light and Sandboxed plugins only: native code can't be downloaded. The catalog format is in [CasaDash's docs/plugins.md](https://github.com/robogrikis/casadash/blob/main/docs/plugins.md#packaging-and-distribution).
 
 ## Write a plugin
 
-You need [Go](https://go.dev/dl/) 1.24 or newer.
+**A Light plugin** is just `plugins/<your-id>/manifest.json` and a `README.md`; copy `plugins/rss/` or `plugins/sonarr/` and see the manifest format in [CasaDash's docs/plugins.md](https://github.com/robogrikis/casadash/blob/main/docs/plugins.md). The rest of this section is for **Sandboxed** plugins, for which you need [Go](https://go.dev/dl/) 1.24 or newer.
 
 1. Copy `templates/go-wasm/` to `plugins/<your-id>/` and set `id`, `name` and `code.wasm` (`<your-id>.wasm`) in its `manifest.json`.
 2. Write `run()` in `main.go`. It gets the settings (`in.String("url")`, `in.Number(...)`, `in.Bool(...)`) and returns an `sdk.Output`: `Stats`, `Meters` and `Items`, all optional. Use `in.Fetch` or `in.GetJSON` for HTTP, and `in.Log` for log lines.
@@ -33,12 +52,14 @@ Pull requests with new plugins are welcome. Please include a README that explain
 
 ## How releases work
 
-On every push to `main`, CI runs the tests, builds all plugins with `go run ./tools/dist`, and publishes `dist/` to the `dist` branch: each plugin gets `manifest.json` (with the SHA-256 of its `.wasm` filled in), `README.md`, the `.wasm` and its `ui.html` if it has one, plus a `catalog.json` listing them all. CasaDash refuses a module that doesn't match its checksum.
+On every push to `main`, CI runs the tests, builds all plugins with `go run ./tools/dist`, and publishes `dist/` to the `dist` branch: each plugin gets `manifest.json` (for code plugins with the SHA-256 of its `.wasm` filled in), `README.md`, the `.wasm` and its `ui.html` if it has one, plus a `catalog.json` listing them all with their kind. CasaDash refuses a module that doesn't match its checksum.
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE), like CasaDash. `plugins/pulse/parse.go` comes from CasaDash's old built-in Pulse widget.
+[AGPL-3.0-or-later](LICENSE), like CasaDash. `plugins/pulse/parse.go` comes from CasaDash's old built-in Pulse widget; the Light plugins shipped inside CasaDash up to 0.7.
 
-## Native builds
+## Native plugins
 
-A plugin written as a Go package (like `plugins/pulse/`: the plugin code, plus a small `wasm/main.go` for the WebAssembly build) can also be compiled straight into CasaDash with `sdk.Native(run)`. CasaDash does that only for plugins it has reviewed, pinned to a version of this repository; the result runs about 100x faster and uses far less memory than the sandbox, with the same host rules and secret masking. Nothing is ever downloaded and run natively. Before installing a plugin from anyone, see [how to check a plugin](https://github.com/robogrikis/casadash/blob/main/docs/plugin-review.md).
+A plugin written as a Go package (like `plugins/pulse/`: the plugin code, plus a small `wasm/main.go` for the WebAssembly build) can also be compiled straight into CasaDash with `sdk.Native(run)`. CasaDash does that only for plugins from this repository that it has reviewed, pinned to a version of this repository, so they update with CasaDash. They run about 100x faster and use far less memory than the sandbox, with the same host rules and secret masking. Nothing is ever downloaded and run natively.
+
+Want your plugin to be Native? Write it as a package like Pulse and Pi-hole, open a pull request here, and ask for it in the PR: it gets reviewed like CasaDash's own code. Or keep it Sandboxed, which works from any repository; or build your own CasaDash with it added to `internal/builtin`. Before installing a plugin from anyone, see [how to check a plugin](https://github.com/robogrikis/casadash/blob/main/docs/plugin-review.md).

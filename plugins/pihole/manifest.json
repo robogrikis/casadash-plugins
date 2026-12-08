@@ -2,7 +2,7 @@
   "api": 1,
   "id": "pihole",
   "name": "Pi-hole",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Pi-hole v6: queries and blocked requests today, active clients and blocklist size.",
   "author": "CasaDash",
   "license": "AGPL-3.0-or-later",

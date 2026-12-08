@@ -3,9 +3,13 @@
 // Pi-hole v6 needs a login: POST /api/auth with the password gives a session
 // id (sid) that the next requests send. Sessions are limited, so the plugin
 // logs out again at the end of every run.
-package main
+//
+// It is built two ways: as WebAssembly (./wasm) for any CasaDash that
+// installs it, and compiled into CasaDash itself as a native plugin.
+package pihole
 
 import (
+	"embed"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -13,9 +17,10 @@ import (
 	"github.com/robogrikis/casadash-plugins/sdk"
 )
 
-func init() { sdk.Handle(run) }
-
-func main() {}
+// Files holds manifest.json and README.md, for CasaDash's native build.
+//
+//go:embed manifest.json README.md
+var Files embed.FS
 
 type summary struct {
 	Queries struct {
@@ -32,7 +37,8 @@ type summary struct {
 	} `json:"gravity"`
 }
 
-func run(in sdk.Input) (sdk.Output, error) {
+// Run is one refresh (or action) of a widget.
+func Run(in sdk.Input) (sdk.Output, error) {
 	base := strings.TrimRight(in.String("url"), "/")
 	insecure := in.Bool("insecure")
 	headers := map[string]string{"Accept": "application/json"}
