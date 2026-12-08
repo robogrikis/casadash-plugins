@@ -1,0 +1,58 @@
+{
+  "api": 1,
+  "author": "CasaDash",
+  "description": "How many movies, shows, episodes and songs your Jellyfin library has.",
+  "fetch": {
+    "every": "15m",
+    "format": "json",
+    "headers": {
+      "Authorization": "MediaBrowser Token=\"{{apiKey}}\""
+    },
+    "url": "{{url | trimslash}}/Items/Counts"
+  },
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/jellyfin",
+  "icon": "jellyfin",
+  "id": "jellyfin",
+  "license": "AGPL-3.0-or-later",
+  "name": "Jellyfin",
+  "settings": [
+    {
+      "help": "The address you open Jellyfin at, as CasaDash's server can reach it.",
+      "key": "url",
+      "label": "Address",
+      "placeholder": "http://192.168.1.x:8096",
+      "required": true,
+      "type": "url"
+    },
+    {
+      "help": "Jellyfin → Dashboard → API Keys → +.",
+      "key": "apiKey",
+      "label": "API key",
+      "required": true,
+      "type": "secret"
+    }
+  ],
+  "version": "1.0.0",
+  "widget": {
+    "stats": [
+      {
+        "label": "Movies",
+        "value": "{{MovieCount | number}}"
+      },
+      {
+        "label": "Shows",
+        "value": "{{SeriesCount | number}}"
+      },
+      {
+        "label": "Episodes",
+        "value": "{{EpisodeCount | number}}"
+      },
+      {
+        "label": "Songs",
+        "value": "{{SongCount | number}}"
+      }
+    ],
+    "title": "Jellyfin",
+    "type": "stats"
+  }
+}

@@ -1,0 +1,170 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { --text: #f4f6fb; --text-dim: rgba(244,246,251,.68); --accent: #4f8cff; --ok: #3ecf8e; --warn: #f5b942; --crit: #ff5d5d; --border: rgba(255,255,255,.12); }
+  html, body { margin: 0; background: transparent; color: var(--text); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .dim { color: var(--text-dim); }
+  .small { font-size: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); font-size: 12px; }
+  .chip.bad { border-color: var(--crit); }
+  .alerts { margin-bottom: 10px; display: grid; gap: 4px; }
+  .alert { display: flex; gap: 6px; align-items: baseline; font-size: 12px; }
+  .alert i { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; transform: translateY(-1px); }
+  .alert.critical i { background: var(--crit); }
+  .alert span { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node { margin-bottom: 10px; }
+  .head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .head .sp { flex: 1; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--crit); flex: none; }
+  .dot.up { background: var(--ok); }
+  .label { display: flex; justify-content: space-between; font-size: 12px; margin: 4px 0 3px; }
+  .label span:last-child { color: var(--text-dim); }
+  .bar { height: 5px; border-radius: 5px; background: var(--border); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; background: var(--ok); }
+  .bar i.warn { background: var(--warn); }
+  .bar i.crit { background: var(--crit); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 6px; align-items: center; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--border); border-radius: 8px; padding: 2px 9px; cursor: pointer; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  label.toggle { margin-left: auto; font-size: 12px; color: var(--text-dim); display: flex; gap: 4px; align-items: center; }
+  .row { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--border); }
+  .row:first-child { border-top: none; }
+  .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .num { font-variant-numeric: tabular-nums; color: var(--text-dim); font-size: 12px; }
+  a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .empty { color: var(--text-dim); font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app"><p class="empty">Loading…</p></div>
+<script>
+// casadash.js: helper for a plugin's own widget UI (ui.html).
+//
+// CasaDash shows ui.html in a sandboxed iframe: it can run scripts but has
+// no network, no storage and no access to CasaDash. Data arrives by message.
+// In ui.html load it with a script tag whose src is "casadash.js"; tools/dist puts this
+// file inline when it builds the plugin.
+//
+//   casadash.onUpdate(({ result, data, theme, actions }) => { ...draw... })
+//   casadash.open(url)       open an http(s) link in a new tab
+//   casadash.action(id)      run a declared action (CasaDash asks the admin first)
+//   casadash.h(tag, attrs, ...children)   build elements safely (text is never HTML)
+const casadash = (() => {
+  let handler = () => {}
+  const send = (m) => parent.postMessage(m, '*')
+  const resize = () => send({ type: 'casadash:height', height: document.documentElement.scrollHeight })
+  const theme = (t) => {
+    if (!t) return
+    const r = document.documentElement.style
+    for (const [k, v] of Object.entries({ text: t.text, 'text-dim': t.textDim, accent: t.accent, ok: t.ok, warn: t.warn, crit: t.crit, border: t.border })) {
+      if (v) r.setProperty('--' + k, v)
+    }
+    document.documentElement.dataset.theme = t.mode
+  }
+  addEventListener('message', (e) => {
+    if (e.source !== parent || !e.data || e.data.type !== 'casadash:update') return
+    theme(e.data.theme)
+    handler(e.data)
+    requestAnimationFrame(resize)
+  })
+  new ResizeObserver(resize).observe(document.documentElement)
+  const h = (tag, attrs, ...kids) => {
+    const el = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v)
+      else el.setAttribute(k, v === true ? '' : v)
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k))
+    return el
+  }
+  return {
+    onUpdate(fn) {
+      handler = fn
+      send({ type: 'casadash:ready' })
+    },
+    open: (url) => send({ type: 'casadash:open', url }),
+    action: (id) => send({ type: 'casadash:action', action: id }),
+    h,
+  }
+})()
+</script>
+<script>
+  const { h } = casadash
+  const LABEL = { node: 'Nodes', host: 'Hosts', 'docker-host': 'Docker hosts', pbs: 'Backup', vm: 'VMs', lxc: 'LXC', docker: 'Containers', storage: 'Storage', other: 'Other' }
+  const INFRA = ['node', 'host', 'docker-host', 'pbs']
+  const TABS = [
+    { id: 'guests', label: 'VMs & LXC', kinds: ['vm', 'lxc'] },
+    { id: 'docker', label: 'Docker', kinds: ['docker'] },
+    { id: 'storage', label: 'Storage', kinds: ['storage'] },
+    { id: 'other', label: 'Other', kinds: ['other'] },
+  ]
+  let tab = 'guests'
+  let showStopped = false
+  let last = null
+
+  const level = (p) => (p >= 90 ? 'crit' : p >= 75 ? 'warn' : '')
+  const bytes = (v) => {
+    const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+    let i = 0
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++ }
+    return (i ? v.toFixed(v < 10 ? 1 : 0) : v.toFixed(0)) + ' ' + u[i]
+  }
+  const uptime = (s) => (s >= 86400 ? Math.floor(s / 86400) + 'd' : s >= 3600 ? Math.floor(s / 3600) + 'h' : Math.max(1, Math.floor(s / 60)) + 'm')
+  const meter = (label, pct, text) =>
+    h('div', {}, h('div', { class: 'label' }, h('span', {}, label), h('span', {}, text)), h('div', { class: 'bar' }, h('i', { class: level(pct), style: { width: Math.min(100, pct) + '%' } })))
+
+  function draw(d) {
+    const app = document.getElementById('app')
+    if (!d) { app.replaceChildren(h('p', { class: 'empty' }, 'No data yet.')); return }
+    const res = d.resources || []
+    const counts = d.counts || {}
+    const out = []
+    if (!res.length) out.push(h('p', { class: 'empty' }, 'Pulse answered, but reported nothing to show yet.'))
+
+    if ((d.alerts || []).length) {
+      out.push(h('div', { class: 'alerts' },
+        d.alerts.slice(0, 4).map((a) => h('div', { class: 'alert ' + a.level, title: a.message }, h('i'), h('strong', {}, a.resource), h('span', {}, a.message))),
+        d.alerts.length > 4 ? h('a', { class: 'small', onclick: () => casadash.open(d.url) }, '+' + (d.alerts.length - 4) + ' more in Pulse ↗') : null))
+    }
+    out.push(h('div', { class: 'chips' },
+      Object.keys(LABEL).filter((k) => counts[k] && counts[k].total).map((k) =>
+        h('span', { class: 'chip' + (counts[k].up < counts[k].total && INFRA.includes(k) ? ' bad' : '') }, h('b', {}, counts[k].up), '/' + counts[k].total + ' ' + LABEL[k]))))
+
+    for (const r of res.filter((r) => INFRA.includes(r.kind))) {
+      const kids = [h('div', { class: 'head' }, h('span', { class: 'dot' + (r.up ? ' up' : '') }), h('strong', {}, r.name),
+        h('span', { class: 'dim small' }, (LABEL[r.kind] || '').replace(/s$/, '')), h('span', { class: 'sp' }), r.uptime ? h('span', { class: 'dim small' }, 'up ' + uptime(r.uptime)) : null)]
+      if (r.up) {
+        if (r.cpu >= 0) kids.push(meter('CPU', r.cpu, r.cpu.toFixed(0) + '%'))
+        if (r.memPct > 0) kids.push(meter('RAM', r.memPct, r.memTotal ? bytes(r.memUsed) + ' / ' + bytes(r.memTotal) : r.memPct.toFixed(0) + '%'))
+        if (r.diskPct > 0) kids.push(meter('Disk', r.diskPct, r.diskTotal > 1e6 ? bytes(r.diskUsed) + ' / ' + bytes(r.diskTotal) : r.diskPct.toFixed(0) + '%'))
+      }
+      out.push(h('div', { class: 'node' }, kids))
+    }
+
+    const tabs = TABS.filter((t) => t.kinds.some((k) => counts[k] && counts[k].total))
+    const active = tabs.find((t) => t.id === tab) || tabs[0]
+    if (active) {
+      out.push(h('div', { class: 'tabs' },
+        tabs.map((t) => h('button', { class: t === active ? 'on' : '', onclick: () => { tab = t.id; draw(last) } }, t.label)),
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: showStopped, onchange: (e) => { showStopped = e.target.checked; draw(last) } }), 'stopped')))
+      const list = res.filter((r) => active.kinds.includes(r.kind) && (showStopped || r.up))
+      out.push(list.length
+        ? h('div', {}, list.map((r) => h('div', { class: 'row', title: (r.parent ? 'on ' + r.parent + ' · ' : '') + r.status + (r.uptime ? ' · up ' + uptime(r.uptime) : '') },
+            h('span', { class: 'dot' + (r.up ? ' up' : '') }), h('span', { class: 'name' }, r.name),
+            r.kind === 'storage'
+              ? h('span', { class: 'num' }, r.diskTotal ? bytes(r.diskUsed) + ' / ' + bytes(r.diskTotal) : r.diskPct.toFixed(0) + '%')
+              : r.up && r.cpu >= 0 ? h('span', { class: 'num' }, r.cpu.toFixed(0) + '% · ' + (r.memPct || 0).toFixed(0) + '%') : h('span', { class: 'num' }, r.status))))
+        : h('p', { class: 'empty' }, 'Nothing running here.'))
+    }
+    app.replaceChildren(...out)
+  }
+
+  casadash.onUpdate(({ data }) => { last = data; draw(data) })
+</script>
+</body>
+</html>

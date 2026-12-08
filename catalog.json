@@ -1,0 +1,106 @@
+{
+  "api": 1,
+  "name": "casadash-plugins",
+  "plugins": [
+    {
+      "id": "github-releases",
+      "name": "GitHub releases",
+      "version": "1.0.0",
+      "description": "Recent releases of a GitHub project, so you notice updates for the apps you self-host.",
+      "icon": "si-github",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/github-releases",
+      "kind": "light",
+      "manifest": "github-releases/manifest.json"
+    },
+    {
+      "id": "immich",
+      "name": "Immich",
+      "version": "1.0.0",
+      "description": "Photos, videos and storage used in Immich.",
+      "icon": "immich",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/immich",
+      "kind": "light",
+      "manifest": "immich/manifest.json"
+    },
+    {
+      "id": "jellyfin",
+      "name": "Jellyfin",
+      "version": "1.0.0",
+      "description": "How many movies, shows, episodes and songs your Jellyfin library has.",
+      "icon": "jellyfin",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/jellyfin",
+      "kind": "light",
+      "manifest": "jellyfin/manifest.json"
+    },
+    {
+      "id": "overseerr",
+      "name": "Overseerr requests",
+      "version": "1.0.0",
+      "description": "Media requests in Overseerr or Jellyseerr: pending, processing, available.",
+      "icon": "overseerr",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/overseerr",
+      "kind": "light",
+      "manifest": "overseerr/manifest.json"
+    },
+    {
+      "id": "pihole",
+      "name": "Pi-hole",
+      "version": "1.2.0",
+      "description": "Pi-hole v6: queries and blocked requests today, active clients and blocklist size.",
+      "icon": "pi-hole",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/pihole",
+      "kind": "native",
+      "manifest": "pihole/manifest.json"
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse",
+      "version": "1.2.0",
+      "description": "Everything Pulse monitors at a glance: what is up, how busy your hosts are, and active alerts.",
+      "icon": "mdi-pulse",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/pulse",
+      "kind": "native",
+      "manifest": "pulse/manifest.json"
+    },
+    {
+      "id": "radarr",
+      "name": "Radarr queue",
+      "version": "1.0.0",
+      "description": "Movies Radarr is downloading right now.",
+      "icon": "radarr",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/radarr",
+      "kind": "light",
+      "manifest": "radarr/manifest.json"
+    },
+    {
+      "id": "rss",
+      "name": "RSS feed",
+      "version": "1.0.0",
+      "description": "The latest items from any RSS or Atom feed: news, blogs, release notes, subreddits.",
+      "icon": "mdi-rss",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/rss",
+      "kind": "light",
+      "manifest": "rss/manifest.json"
+    },
+    {
+      "id": "sabnzbd",
+      "name": "SABnzbd",
+      "version": "1.0.0",
+      "description": "SABnzbd download speed, what is left and time remaining.",
+      "icon": "sabnzbd",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/sabnzbd",
+      "kind": "light",
+      "manifest": "sabnzbd/manifest.json"
+    },
+    {
+      "id": "sonarr",
+      "name": "Sonarr queue",
+      "version": "1.0.0",
+      "description": "Episodes Sonarr is downloading right now.",
+      "icon": "sonarr",
+      "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/sonarr",
+      "kind": "light",
+      "manifest": "sonarr/manifest.json"
+    }
+  ]
+}
