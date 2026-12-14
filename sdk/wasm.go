@@ -55,3 +55,6 @@ func logImpl(s string) {
 	b := []byte(s)
 	hostLog(ptrOf(b), uint32(len(b)))
 }
+
+// LAN access is never available in WebAssembly.
+func lanDefault(LANRequest) (LANResponse, error) { return LANResponse{}, errLANNotNative }

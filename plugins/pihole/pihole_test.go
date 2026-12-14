@@ -93,7 +93,7 @@ func TestNative(t *testing.T) {
 	}
 	in, _ := json.Marshal(map[string]any{"action": "pause", "settings": map[string]any{"url": "http://192.168.1.2", "password": "0123456789abcdef-test"}})
 	var out sdk.Output
-	if err := json.Unmarshal(run(context.Background(), in, fetch, func(string) {}), &out); err != nil || out.Error != "" || out.Title == "" {
+	if err := json.Unmarshal(run(context.Background(), in, fetch, nil, func(string) {}), &out); err != nil || out.Error != "" || out.Title == "" {
 		t.Fatalf("pause: %+v %v", out, err)
 	}
 	if got := strings.Join(seen, ","); got != "POST /api/auth,POST /api/dns/blocking,DELETE /api/auth" {

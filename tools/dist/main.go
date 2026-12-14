@@ -14,6 +14,9 @@
 //	           with its WebAssembly entry point in plugins/<id>/wasm for
 //	           older CasaDash versions
 //
+// Plugins that search the local network ("permissions": {"lan": true}) only
+// run compiled into CasaDash, so they are skipped here.
+//
 // Run it from the repository root: go run ./tools/dist
 package main
 
@@ -71,6 +74,12 @@ func build(src, out string) error {
 		}
 		if m["id"] != id {
 			return fmt.Errorf("%s: id must be %q (the folder name)", mf, id)
+		}
+		// LAN access is only for plugins compiled into CasaDash: there is
+		// nothing to build or publish (CasaDash lists them by itself).
+		if perm, _ := m["permissions"].(map[string]any); perm["lan"] == true {
+			fmt.Printf("%-16s native only (searches the LAN): not published\n", id)
+			continue
 		}
 		target := filepath.Join(out, id)
 		if err := os.MkdirAll(target, 0o755); err != nil {

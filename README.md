@@ -18,6 +18,7 @@ Plugins from this repository are **verified**: checked by the CasaDash project. 
 |---|---|---|
 | [Pulse](plugins/pulse/README.md) | Native | What [Pulse](https://github.com/rcourtman/Pulse) monitors: alerts, up/down counts, host meters, and tabs for VMs & LXC, Docker and storage |
 | [Pi-hole](plugins/pihole/README.md) | Native | Pi-hole v6: queries, blocked, clients, blocklist size; pause and resume blocking |
+| [PS5](plugins/ps5/README.md) | Native | A jailbroken PS5 on your network: on or in rest mode, what it runs, and its homebrew web pages as suggested apps |
 | [RSS feed](plugins/rss/README.md) | Light | The latest items from any RSS or Atom feed |
 | [GitHub releases](plugins/github-releases/README.md) | Light | Recent releases of a GitHub project |
 | [Jellyfin](plugins/jellyfin/README.md) | Light | How many movies, shows, episodes and songs your library has |
@@ -61,5 +62,7 @@ On every push to `main`, CI runs the tests, builds all plugins with `go run ./to
 ## Native plugins
 
 A plugin written as a Go package (like `plugins/pulse/`: the plugin code, plus a small `wasm/main.go` for the WebAssembly build) can also be compiled straight into CasaDash with `sdk.Native(run)`. CasaDash does that only for plugins from this repository that it has reviewed, pinned to a version of this repository, so they update with CasaDash. They run about 100x faster and use far less memory than the sandbox, with the same host rules and secret masking. Nothing is ever downloaded and run natively.
+
+Native plugins have two extras the sandbox can't offer. With `"permissions": {"lan": true}` in the manifest (and the admin's OK at install), `in.LAN` lets CasaDash search the local network for the plugin: find devices with Sony's DDP, check ports of one private address, and read page titles, all under CasaDash's limits (see `plugins/ps5`). Such a plugin has no WebAssembly build and isn't published to `dist/`. Any code plugin, sandboxed or native, can also return `out.Suggestions` (links the admin can add as apps with one click) and `out.State` (a little memory CasaDash keeps per widget and gives back as `in.State` / `in.GetState` on the next run).
 
 Want your plugin to be Native? Write it as a package like Pulse and Pi-hole, open a pull request here, and ask for it in the PR: it gets reviewed like CasaDash's own code. Or keep it Sandboxed, which works from any repository; or build your own CasaDash with it added to `internal/builtin`. Before installing a plugin from anyone, see [how to check a plugin](https://github.com/robogrikis/casadash/blob/main/docs/plugin-review.md).

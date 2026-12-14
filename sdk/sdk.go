@@ -30,10 +30,22 @@ type Input struct {
 	// Action is set when the admin pressed one of the plugin's actions
 	// (declared in manifest.json); empty for a normal refresh.
 	Action string `json:"action,omitempty"`
+	// State is what the plugin returned as Output.State on its last run for
+	// this widget (empty the first time). CasaDash keeps it per widget.
+	State json.RawMessage `json:"state,omitempty"`
 
 	// set for native runs (see Native); nil in WebAssembly
 	fetch func(Request) (Response, error)
+	lan   func(LANRequest) (LANResponse, error)
 	log   func(string)
+}
+
+// GetState decodes Input.State into v; it leaves v alone when there is none.
+func (in Input) GetState(v any) error {
+	if len(in.State) == 0 || string(in.State) == "null" {
+		return nil
+	}
+	return json.Unmarshal(in.State, v)
 }
 
 // Fetch makes an HTTP request through CasaDash for this run.
@@ -95,8 +107,25 @@ type Output struct {
 	Meters []Meter `json:"meters,omitempty"`
 	Items  []Item  `json:"items,omitempty"`
 	// Data is passed to the plugin's own UI (ui.html), if it has one.
-	Data  any    `json:"data,omitempty"`
+	Data any `json:"data,omitempty"`
+	// Suggestions are links the plugin proposes as app tiles. CasaDash shows
+	// them to the admin, who adds or dismisses each one.
+	Suggestions []Suggestion `json:"suggestions,omitempty"`
+	// State is kept by CasaDash for this widget (at most 64 KB as JSON) and
+	// given back as Input.State on the next run. nil keeps the old state.
+	State any    `json:"state,omitempty"`
 	Error string `json:"error,omitempty"`
+}
+
+// Suggestion is a link proposed as an app tile.
+type Suggestion struct {
+	// Key identifies the suggestion across runs (e.g. "port:6969"), so a
+	// dismissed suggestion stays dismissed.
+	Key         string `json:"key"`
+	Name        string `json:"name"`
+	URL         string `json:"url"`
+	Icon        string `json:"icon,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 // Stat is a big number with a label, e.g. "Blocked today: 1,234".

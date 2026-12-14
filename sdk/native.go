@@ -10,6 +10,16 @@ import "encoding/json"
 // FetchFunc answers Fetch in tests.
 var FetchFunc func(Request) (Response, error)
 
+// LANFunc answers in.LAN in tests (Call and runs without a native host).
+var LANFunc func(LANRequest) (LANResponse, error)
+
+func lanDefault(req LANRequest) (LANResponse, error) {
+	if LANFunc == nil {
+		return LANResponse{}, errLANNotNative
+	}
+	return LANFunc(req)
+}
+
 // Call runs the registered handler like CasaDash would, through JSON.
 func Call(in Input) (Output, error) {
 	b, _ := json.Marshal(in)

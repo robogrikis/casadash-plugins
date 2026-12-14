@@ -122,7 +122,7 @@ func TestNative(t *testing.T) {
 		go func(i int, body string) {
 			defer wg.Done()
 			in, _ := json.Marshal(map[string]any{"settings": map[string]any{"url": "http://192.168.1.5:7655"}})
-			_ = json.Unmarshal(run(context.Background(), in, answer(body), func(string) {}), &outs[i])
+			_ = json.Unmarshal(run(context.Background(), in, answer(body), nil, func(string) {}), &outs[i])
 		}(i, body)
 	}
 	wg.Wait()
