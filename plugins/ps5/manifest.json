@@ -3,13 +3,17 @@
   "id": "ps5",
   "name": "PS5",
   "version": "1.0.0",
-  "description": "Finds your jailbroken PS5 on your network, shows whether it is on and what it is playing, and suggests its homebrew web pages as apps.",
+  "description": "Finds your jailbroken PS5 on your network, shows whether it is on, and lists its homebrew web pages and suggests them as apps.",
   "author": "CasaDash",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/ps5",
   "icon": "mdi-sony-playstation",
   "settings": [
     { "key": "ip", "label": "PS5 address", "type": "text", "placeholder": "192.168.1.x", "pattern": "^(\\d{1,3}\\.){3}\\d{1,3}$", "help": "Leave empty to find the PS5 by itself (needs Remote Play turned on). Set it if CasaDash runs in Docker or the PS5 isn't found." },
+    { "key": "showState", "label": "Show whether it is on", "type": "bool", "default": true },
+    { "key": "showFirmware", "label": "Show the firmware version", "type": "bool", "default": true },
+    { "key": "showList", "label": "Show the services list", "type": "bool", "default": true, "help": "The web pages and homebrew services the last scan found, with links." },
+    { "key": "webOnly", "label": "List only web pages", "type": "bool", "default": false, "help": "Leave out services that aren't web pages, like the ELF loader or FTP." },
     { "key": "suggest", "label": "Suggest found pages as apps", "type": "bool", "default": true, "help": "Offers the web pages the scan finds in Detected apps, to add to your dashboard with one click. Turn off to only list them in the widget." },
     { "key": "names", "label": "Port names", "type": "text", "placeholder": "8080=My tool, 9000=Other", "help": "Your own names for ports the plugin doesn't know, as port=name, separated by commas." }
   ],

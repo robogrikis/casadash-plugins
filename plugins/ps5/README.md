@@ -1,6 +1,6 @@
 # PS5
 
-For a **jailbroken PS5** on your home network. The widget shows whether the PS5 is on or in rest mode and what it is running. It also finds the web pages your homebrew serves (etaHEN, PS5Upload, …) and offers them as apps, so you can put them on your dashboard with one click.
+For a **jailbroken PS5** on your home network. The widget shows whether the PS5 is on or in rest mode and its firmware. It also finds the web pages your homebrew serves (etaHEN, PS5Upload, …) and offers them as apps, so you can put them on your dashboard with one click.
 
 It is a **Native** plugin: it is part of CasaDash 0.9 and newer and installs without a download. It does nothing until you install it.
 
@@ -24,15 +24,16 @@ CasaDash enforces this, not the plugin: it only reaches private addresses (192.1
    - **PS5 address**, e.g. `192.168.1.x`: set this if CasaDash runs in Docker (a container usually can't reach the whole network by broadcast), if Remote Play is off, or if the PS5 isn't found. Giving your PS5 a fixed address in your router helps.
    - **Port names**: your own names, e.g. `8080=My tool, 9000=Other`.
    - **Suggest found pages as apps** (on): turn it off if you only want the links in the widget.
+   - **Show whether it is on**, **Show the firmware version**, **Show the services list** (all on), **List only web pages** (off): pick what the widget shows.
 5. Start your homebrew on the PS5, then press **Scan ports** on the widget (only you, logged in, see the button) and confirm.
-6. The widget lists what it found, with a link to each web page. Below the list, **N found apps to add →** opens *Detected apps* (the same panel as Docker's suggestions). Press **+** on one to add it as an app: the app editor opens with its address filled in, and you can rename it there. Press **×** to stop suggesting one. To get the dismissed ones back, edit the widget in Settings → Plugins and press *Suggest them again*.
+6. The widget lists what it found, with a link to each web page. Below the list, **N found apps to add →** opens *Detected apps* (the panel that also lists Docker's suggestions; its header button looks like a box). Press **+** on one to add it as an app: the app editor opens with its address filled in, and you can rename it there. Press **×** to stop suggesting one. To get dismissed ones back, press *Show N dismissed again* in that panel.
 
 ## What the widget shows
 
 | | |
 |---|---|
 | **State** | *On*, *Rest mode*, *Not found*, or *Unknown* (you set an address but Remote Play is off, so the PS5 can't say) |
-| **Running** | The game or app that is open, if the PS5 says so |
+| **Running** | The game that is open, only if the PS5 says so (most don't, recent firmware included) |
 | **Firmware** | The system software version |
 | **List** | Each service from the last scan, with a link when it is a web page that answers now. In rest mode they show as *asleep* instead of disappearing. |
 

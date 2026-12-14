@@ -16,12 +16,16 @@ type fakeLAN struct {
 	open   map[int]bool
 	pages  map[int]string // port -> title, for web servers
 	reqs   []sdk.LANRequest
+	// ddpFields of the PS5's answer
+	ddpFields map[string]string
 }
 
 func newFake() *fakeLAN {
 	return &fakeLAN{status: 200,
 		open:  map[int]bool{2121: true, 6969: true, 9021: true, 9180: true, 8080: true, 5555: true},
 		pages: map[int]string{6969: "etaHEN", 9180: "PS5Upload", 8080: ""},
+		ddpFields: map[string]string{"host-type": "PS5", "host-name": "PS5-living",
+			"system-version": "09400004", "running-app-name": "Test Game"},
 	}
 }
 
@@ -34,8 +38,7 @@ func (f *fakeLAN) lan(r sdk.LANRequest) (sdk.LANResponse, error) {
 		}
 		return sdk.LANResponse{Devices: []sdk.Device{
 			{IP: "192.168.1.60", Status: 200, Fields: map[string]string{"host-type": "PS4", "host-name": "Old"}},
-			{IP: "192.168.1.50", Status: f.status, Fields: map[string]string{"host-type": "PS5", "host-name": "PS5-living",
-				"system-version": "09400004", "running-app-name": "Test Game"}},
+			{IP: "192.168.1.50", Status: f.status, Fields: f.ddpFields},
 		}}, nil
 	case "scan":
 		var out []int
@@ -167,6 +170,24 @@ func TestScanAndRefresh(t *testing.T) {
 	}
 	if len(state(t, out).Ports) != 5 {
 		t.Error("a port that stopped answering was forgotten")
+	}
+}
+
+func TestShowSwitches(t *testing.T) {
+	f := newFake()
+	st := State{IP: "192.168.1.50", Ports: []Port{{Port: 6969, Web: true, URL: "http://192.168.1.50:6969/", Title: "etaHEN"}, {Port: 9021}}}
+	out := run(t, f, "", map[string]any{"showState": false, "showFirmware": false, "webOnly": true}, st)
+	if stat(out, "State") != "" || stat(out, "Firmware") != "" || stat(out, "Running") != "Test Game" || len(out.Items) != 1 || out.Items[0].Title != "etaHEN" {
+		t.Errorf("switches: %+v", out)
+	}
+	out = run(t, f, "", map[string]any{"showList": false}, st)
+	if len(out.Items) != 0 || len(out.Suggestions) != 1 {
+		t.Errorf("list off: %+v", out)
+	}
+	// no game reported: no Running stat
+	delete(f.ddpFields, "running-app-name")
+	if out := run(t, f, "", nil, st); stat(out, "Running") != "" {
+		t.Errorf("running without a game: %+v", out.Stats)
 	}
 }
 

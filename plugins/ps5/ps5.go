@@ -274,10 +274,7 @@ func recheck(in sdk.Input, st *State) (map[int]bool, error) {
 // mode, not found).
 func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.Output {
 	names := portNames(in.String("names"))
-	suggest := true // widgets saved before this setting existed suggest
-	if _, set := in.Settings["suggest"]; set {
-		suggest = in.Bool("suggest")
-	}
+	suggest := on(in, "suggest")
 	state := "Not found"
 	switch {
 	case c.found && c.awake:
@@ -289,21 +286,22 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 	case c.ip != "":
 		state = "Unknown" // no DDP answer: Remote Play off, or the PS5 is off
 	}
-	game := c.fields["running-app-name"]
-	if game == "" {
-		game = "–"
-	}
-	out := sdk.Output{
-		Title: "PS5",
-		Stats: []sdk.Stat{{Label: "State", Value: state}, {Label: "Running", Value: game}},
-		State: st,
-	}
+	out := sdk.Output{Title: "PS5", State: st}
 	if st.Name != "" {
 		out.Title = st.Name
 	}
-	if v := firmware(c.fields["system-version"]); v != "" {
+	if on(in, "showState") {
+		out.Stats = append(out.Stats, sdk.Stat{Label: "State", Value: state})
+	}
+	// Few PS5s say what is running (none on recent firmware in our tests):
+	// shown only when it does.
+	if game := c.fields["running-app-name"]; game != "" {
+		out.Stats = append(out.Stats, sdk.Stat{Label: "Running", Value: game})
+	}
+	if v := firmware(c.fields["system-version"]); v != "" && on(in, "showFirmware") {
 		out.Stats = append(out.Stats, sdk.Stat{Label: "Firmware", Value: v})
 	}
+	showList, webOnly := on(in, "showList"), in.Bool("webOnly")
 	if note != "" {
 		out.Items = append(out.Items, sdk.Item{Title: note})
 	}
@@ -314,6 +312,7 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 			meta += " · " + k.label
 		}
 		it := sdk.Item{Title: name, Meta: meta}
+		listed := showList && (p.Web || !webOnly)
 		switch {
 		case up == nil && c.found:
 			it.Meta += " · asleep"
@@ -323,7 +322,9 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 		case p.Web:
 			it.Link = p.URL
 		}
-		out.Items = append(out.Items, it)
+		if listed {
+			out.Items = append(out.Items, it)
+		}
 		if suggest && p.Web && p.URL != "" {
 			desc := "PS5 homebrew"
 			if k, ok := known[p.Port]; ok {
@@ -335,6 +336,15 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 		}
 	}
 	return out
+}
+
+// on reads a switch that is on by default (also for widgets saved before
+// the switch existed).
+func on(in sdk.Input, key string) bool {
+	if _, set := in.Settings[key]; !set {
+		return true
+	}
+	return in.Bool(key)
 }
 
 // portName: the user's name, else the page title, else the known label.
