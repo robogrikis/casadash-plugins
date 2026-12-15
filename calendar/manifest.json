@@ -1,0 +1,115 @@
+{
+  "api": 1,
+  "author": "CasaDash",
+  "code": {
+    "every": "10m",
+    "sha256": "8f60235657741db8326adaa580d38d6e524018db518ee28b831b994536c9014c",
+    "wasm": "calendar.wasm"
+  },
+  "description": "What's coming up: events from iCal calendars, and upcoming episodes, movies and albums from Sonarr, Radarr and Lidarr.",
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/calendar",
+  "icon": "mdi-calendar-month",
+  "id": "calendar",
+  "license": "AGPL-3.0-or-later",
+  "name": "Calendar",
+  "settings": [
+    {
+      "help": "The .ics address of a calendar, e.g. Nextcloud, Google (secret address in iCal format) or Outlook. Starts with webcal://? Write https:// instead.",
+      "key": "ical",
+      "label": "Calendar address (iCal)",
+      "placeholder": "https://example.com/calendar.ics",
+      "type": "url"
+    },
+    {
+      "key": "ical2",
+      "label": "Second calendar address (iCal)",
+      "placeholder": "https://example.com/holidays.ics",
+      "type": "url"
+    },
+    {
+      "help": "Upcoming episodes. Leave empty if you don't use Sonarr.",
+      "key": "sonarr",
+      "label": "Sonarr address",
+      "placeholder": "http://192.168.1.x:8989",
+      "type": "url"
+    },
+    {
+      "help": "Sonarr → Settings → General → API Key.",
+      "key": "sonarrKey",
+      "label": "Sonarr API key",
+      "type": "secret"
+    },
+    {
+      "help": "Upcoming movie releases (cinema, digital, disc).",
+      "key": "radarr",
+      "label": "Radarr address",
+      "placeholder": "http://192.168.1.x:7878",
+      "type": "url"
+    },
+    {
+      "help": "Radarr → Settings → General → API Key.",
+      "key": "radarrKey",
+      "label": "Radarr API key",
+      "type": "secret"
+    },
+    {
+      "help": "Upcoming albums.",
+      "key": "lidarr",
+      "label": "Lidarr address",
+      "placeholder": "http://192.168.1.x:8686",
+      "type": "url"
+    },
+    {
+      "help": "Lidarr → Settings → General → API Key.",
+      "key": "lidarrKey",
+      "label": "Lidarr API key",
+      "type": "secret"
+    },
+    {
+      "default": 14,
+      "key": "days",
+      "label": "Days ahead",
+      "max": 90,
+      "min": 1,
+      "type": "number"
+    },
+    {
+      "default": 12,
+      "key": "max",
+      "label": "Most entries shown",
+      "max": 50,
+      "min": 1,
+      "type": "number"
+    },
+    {
+      "help": "Optional: the time zone to show times in, like Europe/Berlin or America/New_York. Empty: the CasaDash server's.",
+      "key": "timezone",
+      "label": "Time zone",
+      "placeholder": "Europe/Berlin",
+      "type": "text"
+    },
+    {
+      "default": "24h",
+      "key": "clock",
+      "label": "Clock",
+      "options": [
+        {
+          "label": "24-hour (19:30)",
+          "value": "24h"
+        },
+        {
+          "label": "12-hour (7:30 PM)",
+          "value": "12h"
+        }
+      ],
+      "type": "select"
+    },
+    {
+      "default": false,
+      "key": "insecure",
+      "label": "Accept self-signed certificates",
+      "type": "bool"
+    }
+  ],
+  "version": "1.0.0"
+}
