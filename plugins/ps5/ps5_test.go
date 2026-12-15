@@ -206,6 +206,16 @@ func TestIgnoredAndDismissed(t *testing.T) {
 	}
 }
 
+func TestFoundAddress(t *testing.T) {
+	f := newFake()
+	if out := run(t, f, "", nil, nil); out.Found["ip"] != "192.168.1.50" {
+		t.Errorf("found address not offered: %+v", out.Found)
+	}
+	if out := run(t, f, "", map[string]any{"ip": "192.168.1.50"}, nil); out.Found != nil {
+		t.Errorf("typed address offered again: %+v", out.Found)
+	}
+}
+
 func TestShowSwitches(t *testing.T) {
 	f := newFake()
 	st := State{IP: "192.168.1.50", Ports: []Port{{Port: 6969, Web: true, URL: "http://192.168.1.50:6969/", Title: "etaHEN"}, {Port: 9021}}}

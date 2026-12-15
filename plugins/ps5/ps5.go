@@ -302,6 +302,10 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 		state = "Unknown" // no DDP answer: Remote Play off, or the PS5 is off
 	}
 	out := sdk.Output{Title: "PS5", State: st}
+	if c.ip != "" && in.String("ip") == "" {
+		// found by searching: offered in the widget settings to copy or keep
+		out.Found = map[string]string{"ip": c.ip}
+	}
 	if st.Name != "" {
 		out.Title = st.Name
 	}

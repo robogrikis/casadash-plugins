@@ -124,6 +124,10 @@ type Output struct {
 	// Suggestions are links the plugin proposes as app tiles. CasaDash shows
 	// them to the admin, who adds or dismisses each one.
 	Suggestions []Suggestion `json:"suggestions,omitempty"`
+	// Found are values the plugin found for its own text or url settings,
+	// e.g. a device's address. The widget editor shows them to the admin,
+	// to copy or use; they are never shown to visitors.
+	Found map[string]string `json:"found,omitempty"`
 	// State is kept by CasaDash for this widget (at most 64 KB as JSON) and
 	// given back as Input.State on the next run. nil keeps the old state.
 	State any    `json:"state,omitempty"`

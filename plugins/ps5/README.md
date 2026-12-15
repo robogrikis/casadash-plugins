@@ -21,7 +21,7 @@ CasaDash enforces this, not the plugin: it only reaches private addresses (192.1
 2. In CasaDash: **Settings → Plugins**, find **PS5** under *casadash-plugins* and press **Install**. Read the question about your local network, and confirm.
 3. Press **Add widget**, then **Add widget** again. Nothing to fill in.
 4. Optional settings:
-   - **PS5 address**, e.g. `192.168.1.x`: set this if CasaDash runs in Docker (a container usually can't reach the whole network by broadcast), if Remote Play is off, or if the PS5 isn't found. Giving your PS5 a fixed address in your router helps.
+   - **PS5 address**, e.g. `192.168.1.x`: optional. Left empty, CasaDash finds the PS5 by itself and follows it if your router gives it a new address; press **Test** to see the address it found, with **Copy** and **Use it**. Type it (or press *Use it* and Save) if the PS5 isn't found: CasaDash in Docker (a container usually can't search the whole network), Remote Play off, or a firewall. A typed address only makes sense if your router always gives the PS5 the same one.
    - **Ignored ports**, e.g. `9120, 9295`: ports to leave out entirely. They aren't listed or suggested, and the scan skips them.
    - **Port names**: your own names, e.g. `8080=My tool, 9000=Other`.
    - **Suggest found pages as apps** (on): turn it off if you only want the links in the widget.
