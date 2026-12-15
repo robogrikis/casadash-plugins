@@ -19,6 +19,7 @@ Plugins from this repository are **verified**: checked by the CasaDash project. 
 | [Pulse](plugins/pulse/README.md) | Native | What [Pulse](https://github.com/rcourtman/Pulse) monitors: alerts, up/down counts, host meters, and tabs for VMs & LXC, Docker and storage |
 | [Pi-hole](plugins/pihole/README.md) | Native | Pi-hole v6: queries, blocked, clients, blocklist size; pause and resume blocking |
 | [PS5](plugins/ps5/README.md) | Native | A jailbroken PS5 on your network: on or in rest mode, what it runs, and its homebrew web pages as suggested apps |
+| [Calendar](plugins/calendar/README.md) | Sandboxed | What's coming up: iCal calendars, and upcoming episodes, movies and albums from Sonarr, Radarr and Lidarr |
 | [RSS feed](plugins/rss/README.md) | Light | The latest items from any RSS or Atom feed |
 | [GitHub releases](plugins/github-releases/README.md) | Light | Recent releases of a GitHub project |
 | [Jellyfin](plugins/jellyfin/README.md) | Light | How many movies, shows, episodes and songs your library has |

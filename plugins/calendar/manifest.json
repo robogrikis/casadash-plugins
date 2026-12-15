@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "id": "calendar",
+  "name": "Calendar",
+  "version": "1.0.0",
+  "description": "What's coming up: events from iCal calendars, and upcoming episodes, movies and albums from Sonarr, Radarr and Lidarr.",
+  "author": "CasaDash",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/calendar",
+  "icon": "mdi-calendar-month",
+  "settings": [
+    { "key": "ical", "label": "Calendar address (iCal)", "type": "url", "placeholder": "https://example.com/calendar.ics", "help": "The .ics address of a calendar, e.g. Nextcloud, Google (secret address in iCal format) or Outlook. Starts with webcal://? Write https:// instead." },
+    { "key": "ical2", "label": "Second calendar address (iCal)", "type": "url", "placeholder": "https://example.com/holidays.ics" },
+    { "key": "sonarr", "label": "Sonarr address", "type": "url", "placeholder": "http://192.168.1.x:8989", "help": "Upcoming episodes. Leave empty if you don't use Sonarr." },
+    { "key": "sonarrKey", "label": "Sonarr API key", "type": "secret", "help": "Sonarr → Settings → General → API Key." },
+    { "key": "radarr", "label": "Radarr address", "type": "url", "placeholder": "http://192.168.1.x:7878", "help": "Upcoming movie releases (cinema, digital, disc)." },
+    { "key": "radarrKey", "label": "Radarr API key", "type": "secret", "help": "Radarr → Settings → General → API Key." },
+    { "key": "lidarr", "label": "Lidarr address", "type": "url", "placeholder": "http://192.168.1.x:8686", "help": "Upcoming albums." },
+    { "key": "lidarrKey", "label": "Lidarr API key", "type": "secret", "help": "Lidarr → Settings → General → API Key." },
+    { "key": "days", "label": "Days ahead", "type": "number", "default": 14, "min": 1, "max": 90 },
+    { "key": "max", "label": "Most entries shown", "type": "number", "default": 12, "min": 1, "max": 50 },
+    { "key": "timezone", "label": "Time zone", "type": "text", "placeholder": "Europe/Berlin", "help": "Optional: the time zone to show times in, like Europe/Berlin or America/New_York. Empty: the CasaDash server's." },
+    { "key": "clock", "label": "Clock", "type": "select", "default": "24h", "options": [ { "value": "24h", "label": "24-hour (19:30)" }, { "value": "12h", "label": "12-hour (7:30 PM)" } ] },
+    { "key": "insecure", "label": "Accept self-signed certificates", "type": "bool", "default": false }
+  ],
+  "code": { "wasm": "calendar.wasm", "sha256": "", "every": "10m" }
+}
