@@ -83,6 +83,14 @@ func Run(in sdk.Input) (sdk.Output, error) {
 	default:
 		return sdk.Output{}, fmt.Errorf("unknown action %q", in.Action)
 	}
+	ignored := portSet(in.String("ignore"))
+	kept := st.Ports[:0]
+	for _, p := range st.Ports {
+		if !ignored[p.Port] {
+			kept = append(kept, p)
+		}
+	}
+	st.Ports = kept
 	c, err := find(in, st)
 	if err != nil {
 		return sdk.Output{}, err
@@ -108,7 +116,7 @@ func Run(in sdk.Input) (sdk.Output, error) {
 	}
 
 	if in.Action == "scan" {
-		return scan(in, st, c)
+		return scan(in, st, c, ignored)
 	}
 	up, err := recheck(in, &st)
 	if err != nil {
@@ -149,11 +157,18 @@ func find(in sdk.Input, st State) (console, error) {
 }
 
 // scan looks at the whole range and keeps what answers HTTP or is known.
-func scan(in sdk.Input, st State, c console) (sdk.Output, error) {
+func scan(in sdk.Input, st State, c console, ignored map[int]bool) (sdk.Output, error) {
 	resp, err := in.LAN(sdk.LANRequest{Op: "scan", Host: c.ip, From: scanFrom, To: scanTo})
 	if err != nil {
 		return sdk.Output{}, err
 	}
+	open := resp.Open[:0]
+	for _, p := range resp.Open {
+		if !ignored[p] {
+			open = append(open, p)
+		}
+	}
+	resp.Open = open
 	var sniff, keep []int
 	for _, p := range resp.Open {
 		if k, ok := known[p]; ok && !k.web {
@@ -306,6 +321,10 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 		out.Items = append(out.Items, sdk.Item{Title: note})
 	}
 	for _, p := range st.Ports {
+		key := "port:" + strconv.Itoa(p.Port)
+		if in.IsDismissed(key) {
+			continue // dismissed in Detected apps: hidden here too
+		}
 		name := portName(p, names)
 		meta := fmt.Sprintf(":%d", p.Port)
 		if k, ok := known[p.Port]; ok && k.label != name {
@@ -331,7 +350,7 @@ func show(in sdk.Input, st State, c console, up map[int]bool, note string) sdk.O
 				desc = "PS5 " + k.label
 			}
 			out.Suggestions = append(out.Suggestions, sdk.Suggestion{
-				Key: "port:" + strconv.Itoa(p.Port), Name: name, URL: p.URL, Icon: "mdi-sony-playstation", Description: desc,
+				Key: key, Name: name, URL: p.URL, Icon: "mdi-sony-playstation", Description: desc,
 			})
 		}
 	}
@@ -372,6 +391,17 @@ func shortTitle(t string) string {
 		t = strings.TrimSpace(string(r[:39])) + "…"
 	}
 	return t
+}
+
+// portSet reads "9120, 9295".
+func portSet(s string) map[int]bool {
+	out := map[int]bool{}
+	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' }) {
+		if p, err := strconv.Atoi(f); err == nil {
+			out[p] = true
+		}
+	}
+	return out
 }
 
 // portNames reads "8080=My tool, 9000=Other".

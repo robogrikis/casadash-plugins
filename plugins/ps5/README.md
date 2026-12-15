@@ -22,11 +22,12 @@ CasaDash enforces this, not the plugin: it only reaches private addresses (192.1
 3. Press **Add widget**, then **Add widget** again. Nothing to fill in.
 4. Optional settings:
    - **PS5 address**, e.g. `192.168.1.x`: set this if CasaDash runs in Docker (a container usually can't reach the whole network by broadcast), if Remote Play is off, or if the PS5 isn't found. Giving your PS5 a fixed address in your router helps.
+   - **Ignored ports**, e.g. `9120, 9295`: ports to leave out entirely. They aren't listed or suggested, and the scan skips them.
    - **Port names**: your own names, e.g. `8080=My tool, 9000=Other`.
    - **Suggest found pages as apps** (on): turn it off if you only want the links in the widget.
    - **Show whether it is on**, **Show the firmware version**, **Show the services list** (all on), **List only web pages** (off): pick what the widget shows.
 5. Start your homebrew on the PS5, then press **Scan ports** on the widget (only you, logged in, see the button) and confirm.
-6. The widget lists what it found, with a link to each web page. Below the list, **N found apps to add →** opens *Detected apps* (the panel that also lists Docker's suggestions; its header button looks like a box). Press **+** on one to add it as an app: the app editor opens with its address filled in, and you can rename it there. Press **×** to stop suggesting one. To get dismissed ones back, press *Show N dismissed again* in that panel.
+6. The widget lists what it found, with a link to each web page. Below the list, **N found apps to add →** opens *Detected apps* (the panel that also lists Docker's suggestions; its header button looks like a box). Press **+** on one to add it as an app: the app editor opens with its address filled in, and you can rename it there. Press **×** to stop suggesting one; it then disappears from the widget too. To get dismissed ones back, press *Show N dismissed again* in that panel.
 
 ## What the widget shows
 

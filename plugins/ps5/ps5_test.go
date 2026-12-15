@@ -173,6 +173,39 @@ func TestScanAndRefresh(t *testing.T) {
 	}
 }
 
+func TestIgnoredAndDismissed(t *testing.T) {
+	f := newFake()
+	out := run(t, f, "scan", map[string]any{"ignore": "9021, 8080"}, nil)
+	for _, p := range state(t, out).Ports {
+		if p.Port == 9021 || p.Port == 8080 {
+			t.Errorf("ignored port kept: %d", p.Port)
+		}
+	}
+	for _, r := range f.reqs {
+		if r.Op == "sniff" {
+			for _, p := range r.Ports {
+				if p == 8080 {
+					t.Error("ignored port sniffed")
+				}
+			}
+		}
+	}
+	// ignoring later drops a port that was found before
+	st := State{IP: "192.168.1.50", Ports: []Port{{Port: 6969, Web: true, URL: "http://192.168.1.50:6969/", Title: "etaHEN"}, {Port: 9120}}}
+	out = run(t, f, "", map[string]any{"ignore": "9120"}, st)
+	if len(state(t, out).Ports) != 1 || len(out.Items) != 1 {
+		t.Errorf("ignore after scan: %+v", out.Items)
+	}
+	// dismissed in Detected apps: not in the widget, still remembered
+	sdk.LANFunc = f.lan
+	defer func() { sdk.LANFunc = nil }()
+	b, _ := json.Marshal(st)
+	res, err := sdk.Call(sdk.Input{State: b, Dismissed: []string{"port:6969"}})
+	if err != nil || len(res.Items) != 1 || res.Items[0].Title != "PS5Upload helper" || len(res.Suggestions) != 0 || len(state(t, res).Ports) != 2 {
+		t.Errorf("dismissed: %+v %v", res, err)
+	}
+}
+
 func TestShowSwitches(t *testing.T) {
 	f := newFake()
 	st := State{IP: "192.168.1.50", Ports: []Port{{Port: 6969, Web: true, URL: "http://192.168.1.50:6969/", Title: "etaHEN"}, {Port: 9021}}}
@@ -263,6 +296,9 @@ func TestHelpers(t *testing.T) {
 	}
 	if got := shortTitle(strings.Repeat("x", 50)); len([]rune(got)) != 40 {
 		t.Errorf("long title: %q", got)
+	}
+	if got := portSet("9120, 9295,,x 80"); len(got) != 3 || !got[9295] || !got[80] {
+		t.Errorf("port set: %v", got)
 	}
 	if got := portNames(" 8080 = A , bad, 9000=B,=x"); len(got) != 2 || got[8080] != "A" || got[9000] != "B" {
 		t.Errorf("names: %v", got)

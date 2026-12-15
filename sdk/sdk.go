@@ -33,11 +33,24 @@ type Input struct {
 	// State is what the plugin returned as Output.State on its last run for
 	// this widget (empty the first time). CasaDash keeps it per widget.
 	State json.RawMessage `json:"state,omitempty"`
+	// Dismissed are the keys of this widget's suggestions the admin turned
+	// down, so the plugin can leave them out of what it shows too.
+	Dismissed []string `json:"dismissed,omitempty"`
 
 	// set for native runs (see Native); nil in WebAssembly
 	fetch func(Request) (Response, error)
 	lan   func(LANRequest) (LANResponse, error)
 	log   func(string)
+}
+
+// IsDismissed reports whether the admin dismissed the suggestion with this key.
+func (in Input) IsDismissed(key string) bool {
+	for _, k := range in.Dismissed {
+		if k == key {
+			return true
+		}
+	}
+	return false
 }
 
 // GetState decodes Input.State into v; it leaves v alone when there is none.
