@@ -1,0 +1,35 @@
+{
+  "api": 1,
+  "id": "karakeep",
+  "name": "Karakeep",
+  "version": "1.0.0",
+  "description": "Your Karakeep bookmarks: how many, how many this week, and the newest ones (all, favourites, archived or one list).",
+  "author": "CasaDash",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/karakeep",
+  "icon": "mdi-bookmark-multiple",
+  "settings": [
+    { "key": "url", "label": "Karakeep address", "type": "url", "required": true, "placeholder": "http://192.168.1.x:3000", "help": "The address you open Karakeep with." },
+    { "key": "key", "label": "API key", "type": "secret", "required": true, "help": "Karakeep → Settings → API Keys → New API key. The widget only reads; it never changes bookmarks." },
+    { "key": "show", "label": "Show", "type": "select", "default": "both", "options": [
+      { "value": "both", "label": "Numbers and bookmarks" },
+      { "value": "bookmarks", "label": "Only bookmarks" },
+      { "value": "stats", "label": "Only numbers" }
+    ] },
+    { "key": "from", "label": "Bookmarks from", "type": "select", "default": "all", "options": [
+      { "value": "all", "label": "All bookmarks" },
+      { "value": "unarchived", "label": "Not archived" },
+      { "value": "favourites", "label": "Favourites" },
+      { "value": "archived", "label": "Archive" },
+      { "value": "list", "label": "One list (name below)" }
+    ] },
+    { "key": "list", "label": "List name", "type": "text", "placeholder": "Reading", "help": "Only for \"One list\": the list's name as Karakeep shows it (or its id)." },
+    { "key": "count", "label": "Bookmarks shown", "type": "number", "default": 8, "min": 1, "max": 30 },
+    { "key": "open", "label": "Clicking a bookmark opens", "type": "select", "default": "page", "options": [
+      { "value": "page", "label": "The saved page" },
+      { "value": "karakeep", "label": "The bookmark in Karakeep" }
+    ] },
+    { "key": "insecure", "label": "Accept self-signed certificates", "type": "bool", "default": false }
+  ],
+  "code": { "wasm": "karakeep.wasm", "sha256": "", "every": "10m" }
+}
