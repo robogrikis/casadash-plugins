@@ -1,0 +1,61 @@
+{
+  "api": 1,
+  "author": "CasaDash",
+  "description": "Recent releases of a GitHub project, so you notice updates for the apps you self-host.",
+  "fetch": {
+    "every": "30m",
+    "format": "json",
+    "headers": {
+      "Authorization": "Bearer {{token}}",
+      "X-GitHub-Api-Version": "2022-11-28"
+    },
+    "url": "https://api.github.com/repos/{{repo}}/releases?per_page={{count}}"
+  },
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/github-releases",
+  "icon": "si-github",
+  "id": "github-releases",
+  "license": "AGPL-3.0-or-later",
+  "name": "GitHub releases",
+  "permissions": {
+    "hosts": [
+      "api.github.com"
+    ]
+  },
+  "settings": [
+    {
+      "help": "For example jellyfin/jellyfin",
+      "key": "repo",
+      "label": "Repository",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "placeholder": "owner/name",
+      "required": true,
+      "type": "text"
+    },
+    {
+      "default": 5,
+      "key": "count",
+      "label": "Releases to show",
+      "max": 20,
+      "min": 1,
+      "type": "number"
+    },
+    {
+      "help": "Only needed if you watch many repositories (GitHub allows 60 requests per hour without one). A fine-grained token with no permissions is enough.",
+      "key": "token",
+      "label": "GitHub token (optional)",
+      "type": "secret"
+    }
+  ],
+  "version": "1.0.0",
+  "widget": {
+    "item": {
+      "link": "{{html_url}}",
+      "meta": "{{tag_name}} · {{published_at | ago}}",
+      "title": "{{name}}"
+    },
+    "items": "",
+    "limit": "{{count}}",
+    "title": "{{settings.repo}}",
+    "type": "list"
+  }
+}

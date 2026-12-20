@@ -1,0 +1,118 @@
+{
+  "api": 1,
+  "author": "CasaDash",
+  "code": {
+    "every": "10m",
+    "sha256": "e2090d682ea7acc89b783bdc15705796f00bc6a99ba1ddfe55c937c46e5e879c",
+    "wasm": "karakeep.wasm"
+  },
+  "description": "Your Karakeep bookmarks: how many, how many this week, and the newest ones (all, favourites, archived or one list).",
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/karakeep",
+  "icon": "mdi-bookmark-multiple",
+  "id": "karakeep",
+  "license": "AGPL-3.0-or-later",
+  "name": "Karakeep",
+  "settings": [
+    {
+      "help": "The address you open Karakeep with.",
+      "key": "url",
+      "label": "Karakeep address",
+      "placeholder": "http://192.168.1.x:3000",
+      "required": true,
+      "type": "url"
+    },
+    {
+      "help": "Karakeep → Settings → API Keys → New API key. The widget only reads; it never changes bookmarks.",
+      "key": "key",
+      "label": "API key",
+      "required": true,
+      "type": "secret"
+    },
+    {
+      "default": "both",
+      "key": "show",
+      "label": "Show",
+      "options": [
+        {
+          "label": "Numbers and bookmarks",
+          "value": "both"
+        },
+        {
+          "label": "Only bookmarks",
+          "value": "bookmarks"
+        },
+        {
+          "label": "Only numbers",
+          "value": "stats"
+        }
+      ],
+      "type": "select"
+    },
+    {
+      "default": "all",
+      "key": "from",
+      "label": "Bookmarks from",
+      "options": [
+        {
+          "label": "All bookmarks",
+          "value": "all"
+        },
+        {
+          "label": "Not archived",
+          "value": "unarchived"
+        },
+        {
+          "label": "Favourites",
+          "value": "favourites"
+        },
+        {
+          "label": "Archive",
+          "value": "archived"
+        },
+        {
+          "label": "One list (name below)",
+          "value": "list"
+        }
+      ],
+      "type": "select"
+    },
+    {
+      "help": "Only for \"One list\": the list's name as Karakeep shows it (or its id).",
+      "key": "list",
+      "label": "List name",
+      "placeholder": "Reading",
+      "type": "text"
+    },
+    {
+      "default": 8,
+      "key": "count",
+      "label": "Bookmarks shown",
+      "max": 30,
+      "min": 1,
+      "type": "number"
+    },
+    {
+      "default": "page",
+      "key": "open",
+      "label": "Clicking a bookmark opens",
+      "options": [
+        {
+          "label": "The saved page",
+          "value": "page"
+        },
+        {
+          "label": "The bookmark in Karakeep",
+          "value": "karakeep"
+        }
+      ],
+      "type": "select"
+    },
+    {
+      "default": false,
+      "key": "insecure",
+      "label": "Accept self-signed certificates",
+      "type": "bool"
+    }
+  ],
+  "version": "1.0.0"
+}

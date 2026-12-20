@@ -1,0 +1,94 @@
+{
+  "api": 1,
+  "author": "CasaDash",
+  "description": "The latest items from one or more RSS or Atom feeds: news, blogs, release notes, subreddits. As a list, cards with pictures, or compact rows.",
+  "fetch": {
+    "every": "15m",
+    "format": "feed",
+    "more": "{{more}}",
+    "url": "{{url}}"
+  },
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/rss",
+  "icon": "mdi-rss",
+  "id": "rss",
+  "license": "AGPL-3.0-or-later",
+  "minCasaDash": "0.20.0",
+  "name": "RSS feed",
+  "settings": [
+    {
+      "key": "url",
+      "label": "Feed URL",
+      "placeholder": "https://example.com/feed.xml",
+      "required": true,
+      "type": "url"
+    },
+    {
+      "help": "Optional: more feed URLs, one per line (up to 9). Their items are mixed in, newest first.",
+      "key": "more",
+      "label": "More feeds",
+      "placeholder": "https://example.org/rss",
+      "type": "urls"
+    },
+    {
+      "default": 8,
+      "key": "count",
+      "label": "Items to show",
+      "max": 30,
+      "min": 1,
+      "type": "number"
+    },
+    {
+      "default": "list",
+      "key": "layout",
+      "label": "Layout",
+      "options": [
+        {
+          "label": "List",
+          "value": "list"
+        },
+        {
+          "label": "Cards with pictures",
+          "value": "cards"
+        },
+        {
+          "label": "Compact with thumbnails",
+          "value": "compact"
+        }
+      ],
+      "type": "select"
+    },
+    {
+      "default": 0,
+      "help": "Lines of each item's summary to show (0 hides it).",
+      "key": "lines",
+      "label": "Summary lines",
+      "max": 3,
+      "min": 0,
+      "type": "number"
+    },
+    {
+      "default": true,
+      "key": "newTab",
+      "label": "Open links in a new tab",
+      "type": "bool"
+    }
+  ],
+  "version": "1.1.0",
+  "widget": {
+    "item": {
+      "image": "{{image}}",
+      "link": "{{link}}",
+      "meta": "{{published | ago}}",
+      "source": "{{source}}",
+      "text": "{{summary}}",
+      "title": "{{title}}"
+    },
+    "items": "items",
+    "layout": "{{layout}}",
+    "limit": "{{count}}",
+    "lines": "{{lines}}",
+    "newTab": "{{newTab}}",
+    "title": "{{feed.title}}",
+    "type": "list"
+  }
+}

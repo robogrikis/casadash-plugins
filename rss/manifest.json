@@ -1,0 +1,44 @@
+{
+  "api": 1,
+  "author": "CasaDash",
+  "description": "The latest items from any RSS or Atom feed: news, blogs, release notes, subreddits.",
+  "fetch": {
+    "every": "15m",
+    "format": "feed",
+    "url": "{{url}}"
+  },
+  "homepage": "https://github.com/robogrikis/casadash-plugins/tree/main/plugins/rss",
+  "icon": "mdi-rss",
+  "id": "rss",
+  "license": "AGPL-3.0-or-later",
+  "name": "RSS feed",
+  "settings": [
+    {
+      "key": "url",
+      "label": "Feed URL",
+      "placeholder": "https://example.com/feed.xml",
+      "required": true,
+      "type": "url"
+    },
+    {
+      "default": 8,
+      "key": "count",
+      "label": "Items to show",
+      "max": 30,
+      "min": 1,
+      "type": "number"
+    }
+  ],
+  "version": "1.0.0",
+  "widget": {
+    "item": {
+      "link": "{{link}}",
+      "meta": "{{published | ago}}",
+      "title": "{{title}}"
+    },
+    "items": "items",
+    "limit": "{{count}}",
+    "title": "{{feed.title}}",
+    "type": "list"
+  }
+}
