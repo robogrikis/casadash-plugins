@@ -5,9 +5,13 @@
 // enforces that), at most three requests a run, all GET: it never changes
 // bookmarks. The API key stays in a secret setting and is sent only as the
 // Authorization header to that address.
-package main
+//
+// It is built two ways: as WebAssembly (./wasm) for any CasaDash that
+// installs it, and compiled into CasaDash itself as a native plugin.
+package karakeep
 
 import (
+	"embed"
 	"errors"
 	"fmt"
 	"net/url"
@@ -18,10 +22,10 @@ import (
 	"github.com/robogrikis/casadash-plugins/sdk"
 )
 
-func init() { sdk.Handle(run) }
-
-// main is not called: CasaDash loads the module as a library (c-shared).
-func main() {}
+// Files holds manifest.json and README.md, for CasaDash's native build.
+//
+//go:embed manifest.json README.md
+var Files embed.FS
 
 // What Karakeep answers; only the fields the widget needs, so decoding
 // stays cheap in WebAssembly.
@@ -61,7 +65,8 @@ type bookmark struct {
 	} `json:"content"`
 }
 
-func run(in sdk.Input) (sdk.Output, error) {
+// Run is one refresh of a widget.
+func Run(in sdk.Input) (sdk.Output, error) {
 	base := strings.TrimRight(strings.TrimSpace(in.String("url")), "/")
 	if base == "" {
 		return sdk.Output{}, errors.New("type your Karakeep address in the widget's settings, e.g. http://192.168.1.x:3000")

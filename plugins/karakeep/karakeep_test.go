@@ -1,8 +1,10 @@
 //go:build !wasip1
 
-package main
+package karakeep
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -10,6 +12,8 @@ import (
 
 	"github.com/robogrikis/casadash-plugins/sdk"
 )
+
+func init() { sdk.Handle(Run) }
 
 var now = time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 
@@ -228,5 +232,39 @@ func TestNumber(t *testing.T) {
 		if got := number(f); got != want {
 			t.Errorf("%v: %q", f, got)
 		}
+	}
+}
+
+// The native build (compiled into CasaDash) fetches through the function
+// CasaDash passes in, never the global one.
+func TestNative(t *testing.T) {
+	sdk.FetchFunc = nil
+	run := sdk.Native(Run)
+	var seen []string
+	fetch := func(req []byte) []byte {
+		var r sdk.Request
+		_ = json.Unmarshal(req, &r)
+		path, _, _ := strings.Cut(strings.TrimPrefix(r.URL, base), "?")
+		seen = append(seen, r.Method+" "+path)
+		resp := sdk.Response{Status: 200, Body: bookmarksJSON}
+		if path == "/api/v1/users/me/stats" {
+			resp.Body = statsJSON
+		}
+		b, _ := json.Marshal(resp)
+		return b
+	}
+	in, _ := json.Marshal(map[string]any{"now": now, "settings": map[string]any{"url": base, "key": key, "count": 3.0}})
+	var out sdk.Output
+	if err := json.Unmarshal(run(context.Background(), in, fetch, nil, func(string) {}), &out); err != nil || out.Error != "" {
+		t.Fatalf("%+v %v", out, err)
+	}
+	if len(out.Stats) != 4 || len(out.Items) != 3 {
+		t.Errorf("output: %+v", out)
+	}
+	if got := strings.Join(seen, ","); got != "GET /api/v1/users/me/stats,GET /api/v1/bookmarks" {
+		t.Errorf("requests: %s", got)
+	}
+	if files, err := Files.ReadDir("."); err != nil || len(files) != 2 {
+		t.Errorf("embedded files: %v %v", files, err)
 	}
 }
