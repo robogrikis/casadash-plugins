@@ -21,7 +21,7 @@ Plugins from this repository are **verified**: checked by the CasaDash project. 
 | [PS5](plugins/ps5/README.md) | Native | A jailbroken PS5 on your network: on or in rest mode, what it runs, and its homebrew web pages as suggested apps |
 | [Calendar](plugins/calendar/README.md) | Sandboxed | What's coming up: iCal calendars, and upcoming episodes, movies and albums from Sonarr, Radarr and Lidarr |
 | [Karakeep](plugins/karakeep/README.md) | Native | Your bookmarks: how many, saved this week, and the newest ones (all, favourites, archive or one list) |
-| [RSS feed](plugins/rss/README.md) | Light | The latest items from any RSS or Atom feed |
+| [RSS feed](plugins/rss/README.md) | Light | The latest items from one or more RSS or Atom feeds, as a list, cards with pictures or compact rows (cards need CasaDash 0.20) |
 | [GitHub releases](plugins/github-releases/README.md) | Light | Recent releases of a GitHub project |
 | [Jellyfin](plugins/jellyfin/README.md) | Light | How many movies, shows, episodes and songs your library has |
 | [Radarr](plugins/radarr/README.md) | Light | Radarr's download queue |
